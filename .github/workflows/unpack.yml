@@ -10,7 +10,7 @@ jobs:
       - name: Unpack
         run: |
           mkdir /tmp/x
-          unzip -q -o iaps-report.zip -d /tmp/x
+          unzip -q -o iaps-report.zip -x 'iaps-report/.github/*' -d /tmp/x
           cp -a /tmp/x/iaps-report/. .
           rm iaps-report.zip
           git config user.name github-actions
