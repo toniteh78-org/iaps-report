@@ -10,9 +10,9 @@ services:
       PROXY_AUTH_WHITELIST: "/api/*"
 
   web:
-    image: ghcr.io/toniteh78-org/iaps-report:1.0.0
+    image: ghcr.io/toniteh78-org/iaps-report:1.0.1
     restart: on-failure
-    user: "1000:1000"
+    user: "0:0"
     volumes:
       - ${APP_DATA_DIR}/data:/data
     environment:
