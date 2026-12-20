@@ -1,0 +1,8 @@
+# Бърз тест без Umbrel: docker compose up --build  ->  http://localhost:8080
+services:
+  web:
+    build: .
+    ports: ["8080:8080"]
+    volumes: ["./data:/data"]
+    environment:
+      TZ: Europe/Berlin

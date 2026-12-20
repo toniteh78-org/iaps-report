@@ -1,0 +1,91 @@
+"""Simulates iAPS uploading to the server, then checks the reports. Run: DATA_DIR=/tmp/nsdata python3 tests/simulate.py"""
+import hashlib, math, os, random, sys, json
+from datetime import datetime, timedelta, timezone
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "app"))
+import core, server
+
+c = server.app.test_client()
+secret = core.api_secret()
+H = {"api-secret": hashlib.sha1(secret.encode()).hexdigest()}
+assert c.get("/api/v1/entries.json").status_code == 401
+assert c.get("/api/v1/entries.json", headers={"api-secret": "bad"}).status_code == 401
+r = c.post("/api/v1/treatments.json", headers=H, json={"eventType": "Note", "enteredBy": "iAPS", "notes": "iAPS connected"})
+assert r.status_code == 200, r.data
+
+random.seed(7)
+now = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+now = now.replace(minute=now.minute // 5 * 5)
+start = now - timedelta(days=30)
+entries, treatments, statuses = [], [], []
+t = start
+meal_hours = {7: 45, 12: 60, 15: 25, 19: 70, 22: 15}
+gap = (now - timedelta(days=9), now - timedelta(days=6))  # simulated outage
+while t < now:
+    h = (t.hour + 1) + t.minute / 60  # rough local hour
+    base = 6.5 + 1.6 * math.sin((h - 9) / 24 * 2 * math.pi) + random.gauss(0, 0.5)
+    for mh in meal_hours:
+        dh = h - mh
+        if 0 <= dh < 3:
+            base += 3.0 * math.exp(-((dh - 1.1) ** 2) / 0.7)
+    sgv = max(45, min(380, base * 18.0182))
+    if not (gap[0] <= t < gap[1]):
+        ms = int(t.timestamp() * 1000)
+        entries.append({"_id": f"x{ms}", "sgv": int(sgv), "date": ms, "dateString": t.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+                        "direction": "Flat", "type": "sgv"})
+        statuses.append({"created_at": t.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "openaps": {"iob": {"iob": 1.2}, "suggested": {"COB": 20}}})
+    if t.minute == 0 and t.hour % 1 == 0 and not (gap[0] <= t < gap[1]):
+        treatments.append({"eventType": "Temp Basal", "created_at": t.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+                           "rate": 0.55, "absolute": 0.55, "duration": 60, "enteredBy": "iAPS"})
+        if t.hour in meal_hours:
+            treatments.append({"eventType": "Meal Bolus", "created_at": t.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "insulin": round(meal_hours[t.hour] / 10, 1), "carbs": meal_hours[t.hour] + random.randint(-5, 5), "enteredBy": "iAPS"})
+    t += timedelta(minutes=5)
+
+for i in range(0, len(entries), 500):
+    assert c.post("/api/v1/entries.json", headers=H, json=entries[i:i + 500]).status_code == 200
+for i in range(0, len(treatments), 300):
+    assert c.post("/api/v1/treatments.json", headers=H, json=treatments[i:i + 300]).status_code == 200
+for i in range(0, len(statuses), 500):
+    assert c.post("/api/v1/devicestatus.json", headers=H, json=statuses[i:i + 500]).status_code == 200
+# idempotency
+n_before = core.conn().execute("select count(*) from entries").fetchone()[0]
+c.post("/api/v1/entries.json", headers=H, json=entries[:200])
+assert core.conn().execute("select count(*) from entries").fetchone()[0] == n_before
+print("entries", n_before, "treatments", core.conn().execute("select count(*) from treatments").fetchone()[0])
+
+# iAPS style glucose fetch
+since = (now - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+r = c.get("/api/v1/entries/sgv.json", headers=H, query_string={"count": 500, "sort$desc": "dateString", "find[dateString][$gte]": since})
+rows = r.get_json()
+assert 20 <= len(rows) <= 26 and {"_id", "sgv", "date", "dateString"} <= set(rows[0]), (len(rows), rows[:1])
+# delete a treatment like iAPS does
+r = c.delete("/api/v1/treatments.json", headers=H, query_string={"find[created_at][$gte]": treatments[0]["created_at"], "find[created_at][$lte]": treatments[0]["created_at"], "find[eventType]": "Temp Basal"})
+print("delete ->", r.get_json())
+
+for days in (7, 14, 30):
+    rep = c.get(f"/ui/api/report?days={days}").get_json()
+    print(days, "d  cov %.0f%%  tir %.0f%%  mean %.1f mmol  gmi %.1f  ins/d %s  carbs/d %s" % (
+        rep["coverage"], rep["zones"]["range"], rep["mean"] / 18.0182, rep["gmi"], rep["insulin_day"] and round(rep["insulin_day"], 1), rep["carbs_day"] and round(rep["carbs_day"])))
+rep = c.get("/ui/api/report?days=14").get_json()
+gap_days = [d["date"] for d in rep["daily"] if d["coverage"] < 10]
+print("gap days flagged:", gap_days)
+assert len(gap_days) >= 2
+
+# settings + unit switch
+assert c.post("/ui/api/settings", json={"unit": "mgdl", "name": "Тест Тестов", "dob": "01.01.1980"}).status_code == 200
+os.makedirs("/tmp/nsout", exist_ok=True)
+for unit in ("mmol", "mgdl"):
+    c.post("/ui/api/settings", json={"unit": unit})
+    for lang in ("bg", "de", "en"):
+        r = c.get(f"/ui/report.pdf?days=30&lang={lang}")
+        assert r.status_code == 200 and r.data[:4] == b"%PDF", r.data[:200]
+        open(f"/tmp/nsout/{unit}-{lang}.pdf", "wb").write(r.data)
+print("pdfs ok")
+
+# Clarity-style CSV import
+csv_text = "Index,Timestamp (YYYY-MM-DDThh:mm:ss),Event Type,Event Subtype,Patient Info,Device Info,Source Device ID,Glucose Value (mg/dL)\n" \
+           "1,2026-11-01T08:00:00,EGV,,,,,112\n2,2026-11-01T08:05:00,EGV,,,,,118\n3,2026-11-01T08:10:00,Calibration,,,,,120\n4,2026-11-01T08:15:00,EGV,,,,,High\n"
+r = c.post("/ui/api/import", data=csv_text.encode())
+print("import ->", r.get_json())
+assert r.get_json()["added"] == 2
+c.post("/ui/api/settings", json={"unit": "mmol"})
+print("ALL OK")

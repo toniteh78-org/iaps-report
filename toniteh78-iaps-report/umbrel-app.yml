@@ -1,0 +1,24 @@
+manifestVersion: 1
+id: toniteh78-iaps-report
+category: automation
+name: iAPS отчет
+version: "1.0.0"
+tagline: Собствен Nightscout-съвместим сървър за отчети и PDF за лекар
+description: >-
+  Приема данните от iAPS (глюкоза, инсулин, въглехидрати) и ги пази на твоя Umbrel.
+  Показва отчети (време в целта, средна глюкоза, GMI, типичен ден, инсулин по дни)
+  и прави PDF за лекар на български, немски и английски, в mmol/L или mg/dL.
+  Работи изцяло при теб, без облак и без такси. Не е медицински продукт.
+developer: toniteh78
+website: https://github.com/toniteh78-org/iaps-report
+repo: https://github.com/toniteh78-org/iaps-report
+support: https://github.com/toniteh78-org/iaps-report/issues
+port: 3877
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: >-
+  Първа версия.
+submitter: toniteh78
+submission: https://github.com/toniteh78-org/iaps-report
