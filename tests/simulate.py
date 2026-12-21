@@ -2,7 +2,7 @@
 import hashlib, math, os, random, sys, json
 from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "app"))
-import core, server
+import core, report, server
 
 c = server.app.test_client()
 secret = core.api_secret()
@@ -33,9 +33,15 @@ while t < now:
         entries.append({"_id": f"x{ms}", "sgv": int(sgv), "date": ms, "dateString": t.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
                         "direction": "Flat", "type": "sgv"})
         statuses.append({"created_at": t.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "openaps": {"iob": {"iob": 1.2}, "suggested": {"COB": 20}}})
-    if t.minute == 0 and t.hour % 1 == 0 and not (gap[0] <= t < gap[1]):
+    if not (gap[0] <= t < gap[1]):
+        # like iAPS: a new 30 minute temp basal every 5 minutes, each replacing the one before it
         treatments.append({"eventType": "Temp Basal", "created_at": t.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-                           "rate": 0.55, "absolute": 0.55, "duration": 60, "enteredBy": "iAPS"})
+                           "rate": 0.55, "absolute": 0.55, "duration": 30, "enteredBy": "iAPS"})
+        h2 = (t.hour + 1) + t.minute / 60
+        if any(0.3 < h2 - mh < 2.5 for mh in meal_hours) and t.minute % 15 == 0:
+            treatments.append({"eventType": "SMB", "created_at": t.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+                               "insulin": 0.2, "enteredBy": "iAPS"})
+    if t.minute == 0 and not (gap[0] <= t < gap[1]):
         if t.hour in meal_hours:
             treatments.append({"eventType": "Meal Bolus", "created_at": t.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "insulin": round(meal_hours[t.hour] / 10, 1), "carbs": meal_hours[t.hour] + random.randint(-5, 5), "enteredBy": "iAPS"})
     t += timedelta(minutes=5)
@@ -46,6 +52,10 @@ for i in range(0, len(treatments), 300):
     assert c.post("/api/v1/treatments.json", headers=H, json=treatments[i:i + 300]).status_code == 200
 for i in range(0, len(statuses), 500):
     assert c.post("/api/v1/devicestatus.json", headers=H, json=statuses[i:i + 500]).status_code == 200
+c.post("/api/v1/profile.json", headers=H, json=[{"defaultProfile": "default", "units": "mg/dl", "store": {"default": {
+    "dia": 6, "units": "mg/dl", "basal": [{"time": "00:00", "value": 0.55, "timeAsSeconds": 0}, {"time": "06:00", "value": 0.7, "timeAsSeconds": 21600}],
+    "carbratio": [{"time": "00:00", "value": 10}], "sens": [{"time": "00:00", "value": 45}],
+    "target_low": [{"time": "00:00", "value": 100}], "target_high": [{"time": "00:00", "value": 110}]}}}])
 # idempotency
 n_before = core.conn().execute("select count(*) from entries").fetchone()[0]
 c.post("/api/v1/entries.json", headers=H, json=entries[:200])
@@ -86,19 +96,34 @@ for style in ("band", "editorial"):
     open(f"/tmp/nsout/{style}-90d.pdf", "wb").write(r.data)
 print("pdfs ok")
 
-# look: theme / pdf style / icon, validated and applied
-assert c.post("/ui/api/settings", json={"theme": "bogus", "icon": "9", "pdf_style": "x"}).status_code == 200
+# look: theme / pdf style validated and applied
+assert c.post("/ui/api/settings", json={"theme": "bogus", "pdf_style": "x", "meal_lunch": "99:99"}).status_code == 200
 st = c.get("/ui/api/settings").get_json()
-assert st["theme"] == "fresh" and st["icon"] == "1" and st["pdf_style"] == "editorial", st
+assert st["theme"] == "fresh" and st["pdf_style"] == "editorial" and st["meal_lunch"] == "10:30", st
 for th in ("night", "fresh", "editorial"):
-    c.post("/ui/api/settings", json={"theme": th, "icon": "2"})
+    c.post("/ui/api/settings", json={"theme": th})
     html = c.get("/").get_data(as_text=True)
-    assert f'data-theme="{th}"' in html and "icon-2-180.png" in html and "__" not in html.split("<script>")[0]
+    assert f'data-theme="{th}"' in html and "__" not in html.split("<script>")[0]
     man = c.get("/manifest.webmanifest").get_json()
-    assert man["icons"][0]["src"].endswith("icon-2-180.png")
-for n in ("1", "2", "3"):
-    assert c.get(f"/static/icons/icon-{n}-180.png").status_code == 200
-c.post("/ui/api/settings", json={"theme": "fresh", "icon": "1", "pdf_style": "band"})
+    assert man["icons"][0]["src"] == "/static/icon-180.png"
+assert c.get("/static/icon-180.png").status_code == 200 and c.get("/static/icon-512.png").status_code == 200
+c.post("/ui/api/settings", json={"theme": "fresh", "pdf_style": "band", "meal_lunch": "11:00"})
+assert report.meal_kind(datetime(2026, 12, 1, 10, 45, tzinfo=timezone.utc), c.get("/ui/api/settings").get_json()) == "breakfast"
+c.post("/ui/api/settings", json={"meal_lunch": "10:30"})
+# day / meals / profile / custom range
+dd = c.get("/ui/api/day?date=" + (now - timedelta(days=3)).strftime("%Y-%m-%d")).get_json()
+assert dd["has_data"] and dd["totals"]["smb_n"] > 0 and dd["totals"]["manual"] > 0 and len(dd["meals"]) >= 3, dd["totals"]
+assert abs(dd["totals"]["basal"] - 13.2) < 1.5, dd["totals"]["basal"]   # 0.55 U/h for 24 h, not 6 times that
+assert all(m["peak"] is not None and m["curve"] for m in dd["meals"])
+assert c.get("/ui/api/day?date=oops").status_code == 400
+rg = c.get("/ui/api/report?from=%s&to=%s" % ((now - timedelta(days=9)).strftime("%Y-%m-%d"), (now - timedelta(days=2)).strftime("%Y-%m-%d"))).get_json()
+assert rg["days"] == 8 and 11 < rg["basal_day"] < 15 and rg["smb_day"] > 0 and rg["manual_day"] > 0, (rg["days"], rg["basal_day"])
+assert rg["windows"]["night"]["n"] > 0 and rg["windows"]["meal"]["n"] > 0
+mm = c.get("/ui/api/meals?days=5").get_json()
+assert len(mm["meals"]) >= 10 and "breakfast" in mm["agg"]
+pf = c.get("/ui/api/profile").get_json()
+assert pf["has"] and pf["basal"][1]["value"] == 0.7 and pf["sens"][0]["value"] == 45
+assert c.get("/ui/report.pdf?from=2026-12-01&to=2026-12-10&lang=de").status_code == 200
 print("look ok")
 
 # Clarity-style CSV import

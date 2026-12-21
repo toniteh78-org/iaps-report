@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Отчет">
 <meta name="theme-color" content="__THEMECOLOR__">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/static/icons/icon-__ICON__-180.png">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
 <title>iAPS отчет</title>
 <style>
 :root,html[data-theme=fresh]{--bg:#EAF3F0;--card:#fff;--line:#CFE2DD;--ink:#10292B;--mut:#3F5A5C;--teal:#0F5C5A;--mint:#DDF0EA;--navbg:rgba(234,243,240,.94);--chipon-bg:#10292B;--chipon-tx:#fff;--field:#fff;--pdf-bg:#10292B;--pdf-tx:#fff;--pdf-mut:#C6DCD8;--pdf-line:#5D7C7B;--pdf-on-bg:#fff;--pdf-on-tx:#10292B;--warn-bg:#FFF4E0;--warn-line:#F3D9A8;--warn-tx:#6B4A0E;--toast-bg:#10292B;--toast-tx:#fff}
@@ -54,10 +54,6 @@ input,select{font:inherit;width:100%;min-height:46px;border:1px solid var(--line
 .bars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:12px}
 .bars>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
 .days{display:flex;gap:4px;margin-top:6px;font-size:11px;color:var(--mut);text-align:center}.days span{flex:1;min-width:0}
-.icons{display:flex;gap:12px}
-.icons button{flex:1;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:10px;display:flex;justify-content:center}
-.icons button[aria-pressed=true]{border-color:var(--teal)}
-.icons img{width:64px;height:64px;border-radius:15px;display:block}
 html[data-theme=fresh] .hero{background:#0F5C5A;color:#fff;margin:calc(-1 * (env(safe-area-inset-top) + 22px)) -16px 0;padding:calc(env(safe-area-inset-top) + 22px) 16px 84px;border-radius:0 0 32px 32px;display:flex;flex-direction:column;gap:14px}
 html[data-theme=fresh] .hero .sub{color:#D6EFEA}
 html[data-theme=fresh] .hero .pill{background:#0A4745;color:#fff}
@@ -73,31 +69,55 @@ html[data-theme=editorial] .dark{border-top:2px solid var(--ink);border-radius:0
 html[data-theme=editorial] .lang a{border-radius:4px;border-width:1.5px}
 html[data-theme=editorial] .hero{border-bottom:2px solid var(--ink);padding-bottom:14px;display:flex;flex-direction:column;gap:12px}
 html[data-theme=editorial] h1{font-size:31px}
-html[data-theme=editorial] .icons button{border-radius:8px}
 html[data-theme=night] .hero{display:flex;flex-direction:column;gap:14px}
+
+nav{gap:4px;padding-left:8px;padding-right:8px}
+nav button{max-width:none;font-size:13px;padding:0 4px}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;background:var(--line)}
+.bar.sm{height:8px;flex:1}
+.dt{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 10px}
+.ib{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:26px;line-height:1;padding:0}
+html[data-theme=fresh] .hero .ib{background:#0A4745;border-color:#0A4745;color:#fff}
+html[data-theme=fresh] .hero input{background:#0A4745;border-color:#0A4745;color:#fff}
+.kp{display:inline-block;font-size:12px;font-weight:700;color:#3A2106;border-radius:999px;padding:3px 10px}
+.st4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0;text-align:center}
+.who{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:13px;align-items:center}
+.sec{font-size:16px;font-weight:700;margin:6px 2px 0}
+.mrow{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}.mn{width:78px}.mv{width:48px;text-align:right}
+.mt{flex:1;height:10px;background:var(--line);border-radius:5px;overflow:hidden}.mt>div{height:10px;border-radius:5px}
+.row{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer;min-height:44px}
+.rd{width:66px;flex:none}.rv{width:38px;text-align:right;flex:none;font-weight:600}.rv.m{width:48px;font-weight:500;color:var(--mut)}
+.mrow2{cursor:pointer}
+.tw{overflow-x:auto}.tw table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.tw th{font-size:11px;color:var(--mut);font-weight:600;text-align:right;padding:4px 2px}.tw td{text-align:right;padding:8px 2px;border-top:1px solid var(--line)}.tw th:first-child,.tw td:first-child{text-align:left}
+.prof{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;font-size:13px;margin-bottom:4px}.prof span{color:var(--mut)}
+.lg3{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-theme=editorial] .ib{border-radius:4px}
+html[data-theme=editorial] .row{border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
 <main id="app" aria-live="polite"></main>
 <nav aria-label="Navigation">
 <button id="nav-report" aria-pressed="true"></button>
+<button id="nav-day" aria-pressed="false"></button>
+<button id="nav-meals" aria-pressed="false"></button>
 <button id="nav-settings" aria-pressed="false"></button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 <script>
-var S = {tab: location.hash === '#settings' ? 'settings' : 'report', days: 14, st: null, T: {}, rep: null, info: null};
+var S = {tab: location.hash === '#settings' ? 'settings' : location.hash === '#meals' ? 'meals' : location.hash.indexOf('#day') === 0 ? 'day' : 'report', days: 14, range: null, custom: false, date: (location.hash.match(/#day\/(\d{4}-\d\d-\d\d)/) || [])[1] || null, today: null, st: null, T: {}, rep: null, day: null, meals: null, prof: null};
 var MMOL = 18.0182;
 var PALS = {
-  night: {ok:'#3DDBB0',hi:'#F2B84B',vh:'#F08A4B',lo:'#FF6B6B',track:'#22414D',acc:'#3DDBB0',acc2:'#3F7480',tgt:'#3DDBB0',tgtop:0.12,grid:'#22414D',mut:'#9DB5B8',dot:'#152C36',color:'#0E1F26'},
-  fresh: {ok:'#1F9D78',hi:'#F0A34A',vh:'#E3703A',lo:'#D64545',track:'#DCE8E4',acc:'#0F5C5A',acc2:'#A9D4CC',tgt:'#DDF0EA',tgtop:1,grid:'#DCE8E4',mut:'#3F5A5C',dot:'#FFFFFF',color:'#EAF3F0'},
-  editorial: {ok:'#1F9D78',hi:'#F0A34A',vh:'#E3703A',lo:'#D64545',track:'#E3DED2',acc:'#14282E',acc2:'#B6BFBF',tgt:'#E3F1EC',tgtop:1,grid:'#CFC8B8',mut:'#4A5F63',dot:'#FBFAF7',color:'#FBFAF7'}
+  night: {ok:'#3DDBB0',hi:'#F2B84B',vh:'#F08A4B',lo:'#FF6B6B',track:'#22414D',acc:'#3DDBB0',acc2:'#3F7480',tgt:'#3DDBB0',tgtop:0.12,grid:'#22414D',mut:'#9DB5B8',dot:'#152C36',color:'#0E1F26',man:'#6EC1E4',manTx:'#0E1F26',smb:'#3DDBB0',bas:'#5B9FB0',crb:'#F2B84B'},
+  fresh: {ok:'#1F9D78',hi:'#F0A34A',vh:'#E3703A',lo:'#D64545',track:'#DCE8E4',acc:'#0F5C5A',acc2:'#A9D4CC',tgt:'#DDF0EA',tgtop:1,grid:'#DCE8E4',mut:'#3F5A5C',dot:'#FFFFFF',color:'#EAF3F0',man:'#185FA5',manTx:'#FFFFFF',smb:'#1F9D78',bas:'#5BA3D9',crb:'#EBA43A'},
+  editorial: {ok:'#1F9D78',hi:'#F0A34A',vh:'#E3703A',lo:'#D64545',track:'#E3DED2',acc:'#14282E',acc2:'#B6BFBF',tgt:'#E3F1EC',tgtop:1,grid:'#CFC8B8',mut:'#4A5F63',dot:'#FBFAF7',color:'#FBFAF7',man:'#14282E',manTx:'#FFFFFF',smb:'#1F9D78',bas:'#8FB5CC',crb:'#D9902E'}
 };
 function P() { return PALS[S.st && PALS[S.st.theme] ? S.st.theme : 'fresh']; }
 function applyLook() {
-  var th = PALS[S.st.theme] ? S.st.theme : 'fresh', ic = ['1', '2', '3'].indexOf(S.st.icon) >= 0 ? S.st.icon : '1';
+  var th = PALS[S.st.theme] ? S.st.theme : 'fresh';
   document.documentElement.setAttribute('data-theme', th);
   var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', PALS[th].color);
-  var l = document.querySelector('link[rel=apple-touch-icon]'); if (l) l.setAttribute('href', '/static/icons/icon-' + ic + '-180.png');
 }
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
 var $ = function (id) { return document.getElementById(id); };
@@ -115,8 +135,18 @@ async function load() {
   document.documentElement.lang = S.st.lang;
   applyLook();
   $('nav-report').textContent = S.T.report;
+  $('nav-day').textContent = S.T.nav_day;
+  $('nav-meals').textContent = S.T.nav_meals;
   $('nav-settings').textContent = S.T.settings;
-  if (S.tab === 'report') S.rep = await api('/ui/api/report?days=' + S.days);
+  if (S.tab === 'report') S.rep = await api('/ui/api/report?' + qs());
+  else if (S.tab === 'day') {
+    S.day = await api('/ui/api/day' + (S.date ? '?date=' + S.date : ''));
+    if (!S.date) S.today = S.day.date;
+    S.date = S.day.date;
+    if (!S.today) S.today = (await api('/ui/api/day')).date;
+  } else if (S.tab === 'meals') S.meals = await api('/ui/api/meals?' + qs());
+  else S.prof = await api('/ui/api/profile');
+  if (!S.today) S.today = new Date().toISOString().slice(0, 10);
   render();
 }
 
@@ -167,7 +197,8 @@ function bars(rep) {
   var show = ds.length > 21 ? ds.slice(-21) : ds;
   var b = show.map(function (d) {
     if (!d.has_ins) return '<div><div style="height:4px;background:' + pl.track + ';border-radius:3px"></div></div>';
-    return '<div><div style="height:' + (d.bolus / mx * 100).toFixed(0) + 'px;background:' + pl.acc + ';border-radius:5px 5px 2px 2px"></div><div style="height:' + (d.basal / mx * 100).toFixed(0) + 'px;background:' + pl.acc2 + ';border-radius:2px 2px 5px 5px"></div></div>';
+    var hs = function (x) { return (x / mx * 100).toFixed(0) + 'px'; };
+    return '<div><div style="height:' + hs(d.manual) + ';background:' + pl.man + ';border-radius:5px 5px 2px 2px"></div><div style="height:' + hs(d.smb) + ';background:' + pl.smb + '"></div><div style="height:' + hs(d.basal) + ';background:' + pl.bas + ';border-radius:2px 2px 5px 5px"></div></div>';
   }).join('');
   var l = show.map(function (d, i) { return '<span>' + (show.length > 16 && i % 2 ? '' : Number(d.date.slice(8))) + '</span>'; }).join('');
   return '<div class="bars">' + b + '</div><div class="days">' + l + '</div>';
@@ -178,26 +209,213 @@ function dateRange(rep) {
   return f(rep.from) + ' – ' + f(rep.to);
 }
 
+function addDays(ymd, n) { var d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function loc() { return S.st.lang === 'bg' ? 'bg' : S.st.lang === 'de' ? 'de' : 'en'; }
+function dname(ymd, long) {
+  return new Date(ymd + 'T12:00:00Z').toLocaleDateString(loc(), long ? {weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC'} : {weekday: 'short', day: 'numeric', month: 'numeric', timeZone: 'UTC'});
+}
+var _tf = null;
+function tfmt(ts) {
+  if (!_tf || _tf.tz !== S.st.tz) _tf = {tz: S.st.tz, f: new Intl.DateTimeFormat('en-GB', {hour: '2-digit', minute: '2-digit', hour12: false, timeZone: S.st.tz})};
+  return _tf.f.format(new Date(ts));
+}
+function colz(v) { var pl = P(); return v < S.st.low ? pl.lo : v <= S.st.high ? pl.ok : v <= 250 ? pl.hi : pl.vh; }
+function u1(x) { return fmt(x, 1); }
+function dot(c) { return '<i class="dt" style="background:' + c + '"></i>'; }
+function kindName(k) { return S.T[k] || k; }
+function qs() { return S.range ? 'from=' + S.range.from + '&to=' + S.range.to : 'days=' + S.days; }
+function heroHtml(sub, title, pillTxt, extra) {
+  return '<div class="hero"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><div class="sub">' + esc(sub) + '</div><h1 class="serif">' + esc(title) + '</h1></div>' + (pillTxt ? '<div class="pill">' + esc(pillTxt) + '</div>' : '') + '</div>' + (extra || '') + '</div>';
+}
+function periodChips() {
+  var T = S.T;
+  return '<div class="chips" role="group" aria-label="' + esc(T.period) + '">' + [7, 14, 30, 90].map(function (n) { return '<button class="chip" data-days="' + n + '" aria-pressed="' + (!S.range && n === S.days) + '">' + n + ' ' + esc(T.days) + '</button>'; }).join('') +
+    '<button class="chip" data-custom="1" aria-pressed="' + (!!S.range || S.custom) + '">' + esc(T.nav_range) + '</button></div>';
+}
+function customCard() {
+  if (!(S.custom || S.range)) return '';
+  var T = S.T, t = S.today || new Date().toISOString().slice(0, 10), r = S.range || {from: addDays(t, -13), to: t};
+  return '<div class="card"><div class="grid2"><div><label for="rf" style="margin-top:0">' + esc(T.range_from) + '</label><input id="rf" type="date" value="' + r.from + '"></div><div><label for="rt" style="margin-top:0">' + esc(T.range_to) + '</label><input id="rt" type="date" value="' + r.to + '"></div></div><button class="chip" id="rgo" style="width:100%;margin-top:12px">' + esc(T.range_apply) + '</button></div>';
+}
+
 function renderReport() {
   var T = S.T, r = S.rep, h = '', pl = P();
-  h += '<div class="hero"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><div class="sub">' + esc(T.title) + '</div><h1 class="serif">' + esc(T.last_days.replace('{n}', S.days)) + '</h1></div><div class="pill">' + dateRange(r) + '</div></div>';
-  h += '<div class="chips" role="group" aria-label="' + esc(T.period) + '">' + [7, 14, 30, 90].map(function (n) { return '<button class="chip" data-days="' + n + '" aria-pressed="' + (n === S.days) + '">' + n + ' ' + esc(T.days) + '</button>'; }).join('') + '</div></div>';
+  h += heroHtml(T.title, S.range ? T.range_note : T.last_days.replace('{n}', S.days), r.from ? dateRange(r) : '', periodChips());
+  h += customCard();
   if (!r.has_data) { h += '<div class="card note">' + esc(T.empty) + '</div>'; $('app').innerHTML = h; bind(); return; }
   if (r.coverage < 90) h += '<div class="card warn note"><b>' + esc(T.coverage) + ': ' + Math.round(r.coverage) + '%.</b> ' + esc(T.no_data_note) + '</div>';
   var z = r.zones;
   h += '<div class="card" style="display:flex;flex-direction:column;align-items:center"><div style="position:relative;width:208px;height:208px">' + ring(z) +
     '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="serif" style="font-size:54px;line-height:1">' + Math.round(z.range) + '<span style="font-size:26px">%</span></div><div class="sub" style="margin-top:6px;text-align:center;line-height:1.3;font-size:12px">' + esc(T.tir) + '<br>' + glu(r.low) + '–' + glu(r.high) + ' ' + ulabel() + '</div></div></div>' +
-    '<div class="legend" style="width:100%"><span><i style="background:' + pl.ok + '"></i>' + esc(T.in_range) + ' ' + Math.round(z.range) + '%</span><span><i style="background:' + pl.hi + '"></i>' + esc(T.high) + ' ' + Math.round(z.high) + '%</span><span><i style="background:' + pl.vh + '"></i>' + esc(T.very_high) + ' ' + Math.round(z.vhigh) + '%</span><span><i style="background:' + pl.lo + '"></i>' + esc(T.low) + ' ' + Math.round(z.low) + '%</span></div></div>';
+    '<div class="legend" style="width:100%"><span>' + dot(pl.ok) + esc(T.in_range) + ' ' + Math.round(z.range) + '%</span><span>' + dot(pl.hi) + esc(T.high) + ' ' + Math.round(z.high) + '%</span><span>' + dot(pl.vh) + esc(T.very_high) + ' ' + Math.round(z.vhigh) + '%</span><span>' + dot(pl.lo) + esc(T.low) + ' ' + Math.round(z.low) + '%</span></div></div>';
   h += '<div class="grid2">' +
     '<div class="card"><div class="k">' + esc(T.avg) + '</div><div class="v serif">' + glu(r.mean) + '</div><div class="u">' + ulabel() + '</div></div>' +
-    '<div class="card"><div class="k">' + esc(T.gmi) + '</div><div class="v serif">' + fmt(r.gmi, 1) + '<small>%</small></div><div class="u">GMI</div></div>' +
-    '<div class="card"><div class="k">' + esc(T.insulin_day) + '</div><div class="v serif">' + fmt(r.insulin_day, 1) + '<small> ' + esc(T.u_ins) + '</small></div><div class="u">' + esc(T.bolus) + ' ' + fmt(r.bolus_day, 1) + ' · ' + esc(T.basal) + ' ' + fmt(r.basal_day, 1) + '</div></div>' +
-    '<div class="card"><div class="k">' + esc(T.carbs_day) + '</div><div class="v serif">' + fmt(r.carbs_day, 0) + '<small> ' + esc(T.u_carb) + '</small></div><div class="u">' + (r.cv != null ? esc(T.cv) + ' ' + Math.round(r.cv) + '%' : '') + '</div></div></div>';
-  h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>' + esc(T.typical_day) + '</b><span class="u">' + esc(T.median_range) + '</span></div>' + agpSvg(r) + '</div>';
-  h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>' + esc(T.insulin_by_day) + '</b><span class="u"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:' + pl.acc + ';margin-right:5px"></i>' + esc(T.bolus) + ' <i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:' + pl.acc2 + ';margin:0 5px 0 8px"></i>' + esc(T.basal) + '</span></div>' + bars(r) + '<div class="note" style="margin-top:10px">' + esc(T.basal_note) + '</div></div>';
+    '<div class="card"><div class="k">' + esc(T.gmi) + '</div><div class="v serif">' + fmt(r.gmi, 1) + '<small>%</small></div><div class="u">GMI</div></div></div>';
+  var tot = (r.manual_day || 0) + (r.smb_day || 0) + (r.basal_day || 0);
+  h += '<div class="card"><div class="hd"><b>' + esc(T.insulin_split) + '</b><span class="serif" style="font-size:24px">' + fmt(r.insulin_day, 1) + '<small style="font-size:14px"> ' + esc(T.u_ins) + '</small></span></div>' +
+    '<div class="bar"><div style="flex:' + (r.manual_day || 0) + ';background:' + pl.man + '"></div><div style="flex:' + (r.smb_day || 0) + ';background:' + pl.smb + '"></div><div style="flex:' + (r.basal_day || 0) + ';background:' + pl.bas + '"></div></div>' +
+    '<div class="legend"><span>' + dot(pl.man) + esc(T.manual) + ' ' + u1(r.manual_day) + '</span><span>' + dot(pl.smb) + esc(T.smb_short) + ' ' + u1(r.smb_day) + '</span><span>' + dot(pl.bas) + esc(T.basal) + ' ' + u1(r.basal_day) + '</span><span class="note">' + esc(T.carbs_day) + ' ' + fmt(r.carbs_day, 0) + ' ' + esc(T.u_carb) + (r.fpu_day > 0 ? ' + ' + fmt(r.fpu_day, 0) : '') + '</span></div></div>';
+  h += '<div class="card"><div class="hd"><b>' + esc(T.typical_day) + '</b><span class="u">' + esc(T.median_range) + '</span></div>' + agpSvg(r) + '</div>';
+  var w = r.windows || {};
+  h += '<div class="card"><b>' + esc(T.windows) + '</b>' + [['night', T.w_night], ['day', T.w_day], ['meal', T.w_meal]].map(function (k) {
+    var x = w[k[0]]; if (!x || !x.n) return '';
+    return '<div style="margin-top:12px"><div class="hd" style="margin:0 0 4px;font-size:13px"><span>' + esc(k[1]) + '</span><span>' + glu(x.mean) + ' ' + ulabel() + ' · ' + Math.round(x.tir) + '%</span></div><div class="bar"><div style="flex:' + x.tir + ';background:' + pl.ok + '"></div><div style="flex:' + (100 - x.tir) + ';background:' + pl.hi + '"></div></div></div>';
+  }).join('') + '</div>';
+  var ma = r.meal_avg || {}, mmax = Math.max.apply(null, [1].concat(Object.keys(ma).map(function (k) { return ma[k] || 0; })));
+  if (r.carbs_day) h += '<div class="card"><b>' + esc(T.meals_by_type) + '</b><div class="note" style="margin-bottom:6px">' + esc(T.avg) + ' ' + esc(T.per_day) + '</div>' + ['breakfast', 'lunch', 'snack', 'dinner', 'night'].map(function (k) {
+    if (!ma[k]) return '';
+    return '<div class="mrow"><span class="mn">' + esc(kindName(k)) + '</span><div class="mt"><div style="width:' + (100 * ma[k] / mmax) + '%;background:' + pl.crb + '"></div></div><span class="mv">' + Math.round(ma[k]) + ' ' + esc(T.u_carb) + '</span></div>';
+  }).join('') + '</div>';
+  h += '<div class="card"><div class="hd"><b>' + esc(T.insulin_by_day) + '</b><span class="u">' + dot(pl.man) + esc(T.manual) + ' ' + dot(pl.smb) + esc(T.smb_short) + ' ' + dot(pl.bas) + esc(T.basal) + '</span></div>' + bars(r) + '<div class="note" style="margin-top:10px">' + esc(T.basal_note) + '</div></div>';
+  var rows = r.daily.filter(function (d) { return d.n > 0 || d.has_ins || d.has_carbs; }).slice(-60).reverse();
+  h += '<div class="card"><b>' + esc(T.by_day) + '</b>' + rows.map(function (d) {
+    var n = d.n || 1;
+    return '<div class="row" tabindex="0" role="button" data-day="' + d.date + '"><span class="rd">' + esc(dname(d.date)) + '</span><div class="bar sm"><div style="flex:' + d.range + ';background:' + pl.ok + '"></div><div style="flex:' + (d.high + d.vhigh) + ';background:' + pl.hi + '"></div><div style="flex:' + d.low + ';background:' + pl.lo + '"></div></div><span class="rv">' + (d.n ? Math.round(d.tir) + '%' : '–') + '</span><span class="rv m">' + (d.n ? glu(d.avg) : '–') + '</span><span class="rv m">' + (d.has_carbs ? Math.round(d.carbs) + ' ' + esc(T.u_carb) : '–') + '</span></div>';
+  }).join('') + '</div>';
   h += '<div class="dark"><div><div class="serif" style="font-size:22px">' + esc(T.pdf_title) + '</div><div class="note" style="margin-top:4px">' + esc(T.pdf_desc) + ' (' + ulabel() + ')</div></div><div class="lang">' +
-    ['bg', 'de', 'en'].map(function (l) { return '<a href="/ui/report.pdf?days=' + S.days + '&lang=' + l + '" target="_blank" rel="noopener">' + (l === 'bg' ? 'Български' : l === 'de' ? 'Deutsch' : 'English') + '</a>'; }).join('') + '</div></div>';
+    ['bg', 'de', 'en'].map(function (l) { return '<a href="/ui/report.pdf?' + qs() + '&lang=' + l + '" target="_blank" rel="noopener">' + (l === 'bg' ? 'Български' : l === 'de' ? 'Deutsch' : 'English') + '</a>'; }).join('') + '</div></div>';
   $('app').innerHTML = h; bind();
+}
+
+function dayChart(d) {
+  var pl = P(), W0 = 30, W = 320, span = d.t1 - d.t0, st = S.st;
+  var gmax = Math.max.apply(null, [250].concat(d.glucose.map(function (g) { return g[1]; })));
+  var vmin = 40, vmax = Math.ceil((gmax + 5) / 50) * 50;
+  var X = function (ts) { return W0 + W * (ts - d.t0) / span; }, Y = function (v) { return 204 - 170 * (Math.min(v, vmax) - vmin) / (vmax - vmin); };
+  var s = '<rect x="' + W0 + '" y="' + Y(st.high).toFixed(1) + '" width="' + W + '" height="' + (Y(st.low) - Y(st.high)).toFixed(1) + '" fill="' + pl.ok + '" fill-opacity="' + (pl.tgtop < 1 ? 0.14 : 0.16) + '"/>';
+  [st.low, st.high, 250].forEach(function (v) {
+    if (v >= vmax) return;
+    s += '<line x1="' + W0 + '" x2="' + (W0 + W) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="' + pl.grid + '" stroke-width="1"/><text x="' + (W0 - 4) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end" font-size="10" fill="' + pl.mut + '">' + glu(v) + '</text>';
+  });
+  d.meals.forEach(function (m) {
+    var x = X(m.ts);
+    s += '<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="26" y2="204" stroke="' + pl.crb + '" stroke-width="1" stroke-dasharray="3 3"/><circle cx="' + x.toFixed(1) + '" cy="14" r="11" fill="' + pl.crb + '"/><text x="' + x.toFixed(1) + '" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#3A2106">' + Math.round(m.g) + '</text>';
+  });
+  var line = '', prev = null;
+  d.glucose.forEach(function (g) {
+    var x = X(g[0]), y = Y(g[1]);
+    line += (prev && g[0] - prev <= 12 * 60000 ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1) + ' '; prev = g[0];
+  });
+  s += '<path d="' + line + '" fill="none" stroke="' + pl.mut + '" stroke-opacity=".35" stroke-width="1"/>';
+  d.glucose.forEach(function (g) { s += '<circle cx="' + X(g[0]).toFixed(1) + '" cy="' + Y(g[1]).toFixed(1) + '" r="1.8" fill="' + colz(g[1]) + '"/>'; });
+  d.boluses.forEach(function (b) {
+    if (b.kind === 'smb') return;
+    var x = X(b.ts), txt = (Math.round(b.u * 10) / 10).toString().replace('.', S.st.lang === 'en' ? '.' : ',');
+    s += '<circle cx="' + x.toFixed(1) + '" cy="226" r="12" fill="' + (b.kind === 'manual' ? pl.man : pl.mut) + '"/><text x="' + x.toFixed(1) + '" y="230" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + pl.manTx + '">' + txt + '</text>';
+  });
+  s += '<text x="' + W0 + '" y="256" font-size="11" font-weight="600" fill="' + pl.mut + '">' + esc(S.T.basal_chart) + ' (' + esc(S.T.u_per_h) + ')</text>';
+  var b0 = 334, bh = 58, mx = 0.5;
+  d.basal.forEach(function (b) { mx = Math.max(mx, b[2]); });
+  d.basal_sched.forEach(function (b) { mx = Math.max(mx, b[2]); });
+  mx *= 1.15;
+  var path = '', last = null, cur = null;
+  var merged = [];
+  d.basal.forEach(function (b) { if (cur && cur[2] === b[2] && cur[1] === b[0]) cur[1] = b[1]; else { cur = [b[0], b[1], b[2]]; merged.push(cur); } });
+  merged.forEach(function (b) {
+    var y = (b0 - bh * b[2] / mx).toFixed(1), x0 = X(b[0]).toFixed(1), x1 = X(b[1]).toFixed(1);
+    path += (last === null || b[0] - last > 1000 ? 'M' + x0 + ' ' + b0 + ' L' + x0 + ' ' + y : 'L' + x0 + ' ' + y) + ' L' + x1 + ' ' + y;
+    last = b[1];
+  });
+  var area = '';
+  merged.forEach(function (b) { area += '<rect x="' + X(b[0]).toFixed(1) + '" y="' + (b0 - bh * b[2] / mx).toFixed(1) + '" width="' + Math.max(X(b[1]) - X(b[0]), 0.6).toFixed(1) + '" height="' + (bh * b[2] / mx).toFixed(1) + '" fill="' + pl.bas + '" fill-opacity=".45"/>'; });
+  s += area;
+  var sp = '', sl = null;
+  d.basal_sched.forEach(function (b) { var y = (b0 - bh * b[2] / mx).toFixed(1); sp += (sl === null || b[0] - sl > 1000 ? 'M' : 'L') + X(b[0]).toFixed(1) + ' ' + y + ' L' + X(b[1]).toFixed(1) + ' ' + y + ' '; sl = b[1]; });
+  if (sp) s += '<path d="' + sp + '" fill="none" stroke="' + pl.mut + '" stroke-width="1.2" stroke-dasharray="3 3"/>';
+  var smb = d.boluses.filter(function (b) { return b.kind === 'smb'; }), smx = Math.max.apply(null, [0.3].concat(smb.map(function (b) { return b.u; })));
+  smb.forEach(function (b) { var x = X(b.ts).toFixed(1); s += '<line x1="' + x + '" x2="' + x + '" y1="' + b0 + '" y2="' + (b0 - (bh + 6) * b.u / smx).toFixed(1) + '" stroke="' + pl.smb + '" stroke-width="2.6" stroke-linecap="round"/>'; });
+  s += '<line x1="' + W0 + '" x2="' + (W0 + W) + '" y1="' + b0 + '" y2="' + b0 + '" stroke="' + pl.grid + '"/>';
+  for (var h = 0; h <= 24; h += 3) s += '<text x="' + (W0 + W * h / 24) + '" y="352" text-anchor="middle" font-size="10" fill="' + pl.mut + '">' + h + '</text>';
+  s += '<line id="cx" x1="0" x2="0" y1="26" y2="' + b0 + '" stroke="' + pl.acc + '" stroke-width=".9" visibility="hidden"/>';
+  return '<svg id="ch" width="100%" viewBox="0 0 360 360" style="touch-action:pan-y;display:block" role="img" aria-label="' + esc(S.T.glu_chart) + '">' + s + '</svg>';
+}
+
+function spark(m) {
+  var pl = P(), c = m.curve || [];
+  if (c.length < 3) return '';
+  var vmax = Math.max.apply(null, [S.st.high + 10].concat(c.map(function (x) { return x[1]; }))) + 10, vmin = 40;
+  var X = function (mm) { return 8 + 284 * (mm + 30) / 210; }, Y = function (v) { return 58 - 50 * (Math.min(v, vmax) - vmin) / (vmax - vmin); };
+  var p = c.map(function (x, i) { return (i ? 'L' : 'M') + X(x[0]).toFixed(1) + ' ' + Y(x[1]).toFixed(1); }).join(' ');
+  var pk = m.peak != null ? '<circle cx="' + X(m.peak_min).toFixed(1) + '" cy="' + Y(m.peak).toFixed(1) + '" r="4" fill="' + colz(m.peak) + '"/>' : '';
+  return '<svg width="100%" viewBox="0 0 300 64" role="img" aria-label="' + esc(S.T.glu_chart) + '"><rect x="8" y="' + Y(S.st.high).toFixed(1) + '" width="284" height="' + (Y(S.st.low) - Y(S.st.high)).toFixed(1) + '" fill="' + pl.ok + '" fill-opacity=".15"/><line x1="' + X(0) + '" x2="' + X(0) + '" y1="3" y2="61" stroke="' + pl.crb + '" stroke-dasharray="3 3"/><path d="' + p + '" fill="none" stroke="' + pl.acc + '" stroke-width="1.7" stroke-linejoin="round"/>' + pk + '</svg>';
+}
+
+function statCol(label, v) {
+  return '<div><div class="k" style="font-size:11px">' + esc(label) + '</div><div style="font-size:17px;font-weight:700;color:' + (v == null ? P().mut : colz(v)) + '">' + (v == null ? '–' : glu(v)) + '</div></div>';
+}
+function mealCard(m, withDate) {
+  var T = S.T, pl = P(), mu = (m.manual || []).reduce(function (a, b) { return a + b.u; }, 0);
+  var rise = m.peak != null && m.g0 != null ? m.peak - m.g0 : null;
+  return '<div class="card"><div class="hd" style="margin-bottom:6px"><div><span class="kp" style="background:' + pl.crb + '">' + esc(kindName(m.kind)) + '</span> <b style="margin-left:6px">' + tfmt(m.ts) + ' · ' + Math.round(m.g) + ' ' + esc(T.u_carb) + '</b></div>' + (withDate ? '<span class="u">' + esc(dname(withDate)) + '</span>' : '') + '</div>' +
+    (m.note ? '<div class="note" style="margin-bottom:4px">' + esc(m.note) + '</div>' : '') + spark(m) +
+    '<div class="st4">' + statCol(T.before, m.g0) + statCol(T.peak + ' +' + m.peak_min + ' ' + T.mealv_min, m.peak) + statCol(T.after2, m.g2h) + statCol(T.after3, m.g3h) + '</div>' +
+    '<div class="who"><span>' + dot(pl.man) + esc(T.you_gave) + ' <b>' + u1(mu) + ' ' + esc(T.u_ins) + '</b></span><span>' + dot(pl.smb) + esc(T.loop_gave) + ' <b>' + u1(m.smb_u) + ' ' + esc(T.u_ins) + '</b> (' + m.smb_n + ' ' + esc(T.times) + ')</span>' + (rise != null ? '<span class="u">' + esc(T.rise) + ' ' + (rise < 0 ? '−' : '+') + glu(Math.abs(rise)) + '</span>' : '') + '</div></div>';
+}
+
+function renderDay() {
+  var T = S.T, d = S.day, pl = P(), t = d.totals, h = '';
+  var date = d.date, isToday = date >= (S.today || date);
+  h += '<div class="hero"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><button class="ib" id="dprev" aria-label="' + esc(T.prev || '‹') + '">&#8249;</button><div style="text-align:center;flex:1"><div class="sub">' + esc(isToday ? T.today : T.nav_day) + '</div><h1 class="serif" style="font-size:22px">' + esc(dname(date, true)) + '</h1></div><button class="ib" id="dnext" aria-label="›"' + (isToday ? ' style="opacity:.35"' : '') + '>&#8250;</button></div>' +
+    '<div class="chips" style="justify-content:center"><input id="dpick" type="date" value="' + date + '" max="' + (S.today || date) + '" style="width:auto;min-height:40px;padding:0 12px">' + (isToday ? '' : '<button class="chip" id="dtoday">' + esc(T.today) + '</button>') + '</div></div>';
+  if (!d.has_data) { h += '<div class="card note">' + esc(T.no_day) + '</div>'; $('app').innerHTML = h; bind(); return; }
+  h += '<div class="card" style="padding:12px 8px 8px"><div class="note" id="rdo" style="padding:0 8px 6px;min-height:34px" aria-live="polite" aria-atomic="true">' + esc(T.tap_hint) + '</div>' + dayChart(d) +
+    '<div class="legend lg3" style="padding:6px 8px 0"><span>' + dot(pl.crb) + esc(T.carbs_total) + '</span><span>' + dot(pl.man) + esc(T.manual) + '</span><span>' + dot(pl.smb) + esc(T.smb_short) + '</span><span>' + dot(pl.bas) + esc(T.basal) + '</span></div></div>';
+  h += '<div class="grid2"><div class="card"><div class="k">' + esc(T.tir) + '</div><div class="v serif">' + (t.tir != null ? Math.round(t.tir) : '–') + '<small>%</small></div><div class="u">' + esc(T.avg) + ' ' + glu(t.mean) + ' ' + ulabel() + '</div></div>' +
+    '<div class="card"><div class="k">' + esc(T.lowest) + ' / ' + esc(T.highest) + '</div><div class="v serif" style="font-size:24px">' + (t.min ? glu(t.min[1]) : '–') + ' / ' + (t.max ? glu(t.max[1]) : '–') + '</div><div class="u">' + (t.min ? tfmt(t.min[0]) : '') + ' / ' + (t.max ? tfmt(t.max[0]) : '') + '</div></div></div>';
+  var tot = t.manual + t.smb + t.basal + t.external;
+  h += '<div class="card"><div class="hd"><b>' + esc(T.total_insulin) + '</b><span class="serif" style="font-size:24px">' + u1(tot) + '<small style="font-size:14px"> ' + esc(T.u_ins) + '</small></span></div><div class="bar"><div style="flex:' + t.manual + ';background:' + pl.man + '"></div><div style="flex:' + t.smb + ';background:' + pl.smb + '"></div><div style="flex:' + t.basal + ';background:' + pl.bas + '"></div></div>' +
+    '<div class="legend"><span>' + dot(pl.man) + esc(T.manual) + ' ' + u1(t.manual) + '</span><span>' + dot(pl.smb) + esc(T.smb_short) + ' ' + u1(t.smb) + ' (' + t.smb_n + ' ' + esc(T.times) + ')</span><span>' + dot(pl.bas) + esc(T.basal) + ' ' + u1(t.basal) + '</span>' + (t.external > 0 ? '<span>' + dot(pl.mut) + u1(t.external) + '</span>' : '') + '</div></div>';
+  h += '<div class="card"><div class="hd"><b>' + esc(T.carbs_total) + '</b><span class="serif" style="font-size:24px">' + Math.round(t.carbs) + '<small style="font-size:14px"> ' + esc(T.u_carb) + '</small></span></div><div class="chips">' + ['breakfast', 'lunch', 'snack', 'dinner', 'night'].map(function (k) { return t.by_meal[k] > 0 ? '<span class="kp" style="background:' + pl.crb + '">' + esc(kindName(k)) + ' ' + Math.round(t.by_meal[k]) + '</span>' : ''; }).join('') + '</div>' + (t.fpu > 0 ? '<div class="note" style="margin-top:8px">' + esc(T.fpu) + ': ' + Math.round(t.fpu) + ' ' + esc(T.u_carb) + '</div>' : '') + '</div>';
+  if (d.meals.length) h += '<div class="sec">' + esc(T.meal_log) + '</div>' + d.meals.map(function (m) { return mealCard(m); }).join('');
+  $('app').innerHTML = h; bind(); bindChart(d);
+}
+
+function bindChart(d) {
+  var svg = $('ch'); if (!svg) return;
+  function mv(e) {
+    var r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 360, ts = d.t0 + (x - 30) / 320 * (d.t1 - d.t0), best = null;
+    d.glucose.forEach(function (g) { if (!best || Math.abs(g[0] - ts) < Math.abs(best[0] - ts)) best = g; });
+    if (!best || Math.abs(best[0] - ts) > 15 * 60000) return;
+    var cx = $('cx'), px = 30 + 320 * (best[0] - d.t0) / (d.t1 - d.t0);
+    cx.setAttribute('x1', px); cx.setAttribute('x2', px); cx.setAttribute('visibility', 'visible');
+    var sm = d.boluses.filter(function (b) { return b.kind === 'smb' && Math.abs(b.ts - best[0]) < 6 * 60000; }).map(function (b) { return S.T.smb_short + ' ' + u1(b.u); }).join(' ');
+    var man = d.boluses.filter(function (b) { return b.kind !== 'smb' && Math.abs(b.ts - best[0]) < 6 * 60000; }).map(function (b) { return S.T.manual + ' ' + u1(b.u); }).join(' ');
+    var bs = d.basal.filter(function (b) { return b[0] <= best[0] && best[0] < b[1]; })[0];
+    $('rdo').textContent = tfmt(best[0]) + ' · ' + glu(best[1]) + ' ' + ulabel() + (bs ? ' · ' + S.T.basal + ' ' + fmt(bs[2], 2) + ' ' + S.T.u_per_h : '') + (sm ? ' · ' + sm : '') + (man ? ' · ' + man : '');
+  }
+  svg.addEventListener('pointermove', mv); svg.addEventListener('pointerdown', mv);
+}
+
+function renderMeals() {
+  var T = S.T, m = S.meals, pl = P(), h = '';
+  h += heroHtml(T.nav_meals, S.range ? T.range_note : T.last_days.replace('{n}', S.days), m.from ? dateRange(m) : '', periodChips());
+  h += customCard();
+  var keys = Object.keys(m.agg);
+  if (!m.meals.length) { h += '<div class="card note">' + esc(T.meal_none) + '</div>'; $('app').innerHTML = h; bind(); return; }
+  h += '<div class="card"><b>' + esc(T.meal_avg) + '</b><div class="tw"><table><tr><th></th><th>' + esc(T.u_carb) + '</th><th>' + esc(T.rise) + '</th><th>' + esc(T.after2) + '</th><th>' + esc(T.manual) + '</th><th>' + esc(T.smb_short) + '</th></tr>' +
+    ['breakfast', 'lunch', 'snack', 'dinner', 'night'].filter(function (k) { return m.agg[k]; }).map(function (k) {
+      var a = m.agg[k];
+      return '<tr><td><span class="kp" style="background:' + pl.crb + '">' + esc(kindName(k)) + '</span><div class="u">' + a.n + '×</div></td><td>' + (a.carbs != null ? Math.round(a.carbs) : '–') + '</td><td>' + (a.rise != null ? (a.rise < 0 ? '−' : '+') + glu(Math.abs(a.rise)) : '–') + '</td><td style="color:' + (a.g2h != null ? colz(a.g2h) : 'inherit') + '">' + (a.g2h != null ? glu(a.g2h) : '–') + '</td><td>' + u1(a.manual) + '</td><td>' + u1(a.smb) + '</td></tr>';
+    }).join('') + '</table></div><div class="note" style="margin-top:6px">' + esc(T.manual) + ' / ' + esc(T.smb_short) + ': ' + esc(T.u_ins) + ' (±3 ' + esc(T.mealv_min === 'мин' ? 'ч' : 'h') + ')</div></div>';
+  h += '<div class="sec">' + esc(T.meal_log) + '</div>' + m.meals.slice(0, 60).map(function (x) {
+    var mu = (x.manual || []).reduce(function (a, b) { return a + b.u; }, 0);
+    return '<div class="card mrow2" tabindex="0" role="button" data-day="' + x.date + '"><div class="hd" style="margin:0 0 6px"><div><span class="kp" style="background:' + pl.crb + '">' + esc(kindName(x.kind)) + '</span> <b style="margin-left:6px">' + Math.round(x.g) + ' ' + esc(T.u_carb) + '</b></div><span class="u">' + esc(dname(x.date)) + ' ' + tfmt(x.ts) + '</span></div>' +
+      '<div class="st4">' + statCol(T.before, x.g0) + statCol(T.peak, x.peak) + statCol(T.after2, x.g2h) + statCol(T.after3, x.g3h) + '</div><div class="who"><span>' + dot(pl.man) + u1(mu) + ' ' + esc(T.u_ins) + '</span><span>' + dot(pl.smb) + u1(x.smb_u) + ' ' + esc(T.u_ins) + ' (' + x.smb_n + ')</span></div></div>';
+  }).join('');
+  $('app').innerHTML = h; bind();
+}
+
+function profRows(list, conv) {
+  if (!list || !list.length) return '<div class="note">–</div>';
+  return '<div class="prof">' + list.map(function (x) { return '<span>' + esc(x.time) + '</span><b>' + esc(conv ? glu(conv(x.value)) : fmt(Number(x.value), 2).replace(/,?0+$/, '')) + '</b>'; }).join('') + '</div>';
+}
+function profileCard() {
+  var T = S.T, p = S.prof;
+  if (!p || !p.has) return '<div class="card"><b>' + esc(T.profile_title) + '</b><div class="note" style="margin-top:4px">' + esc(T.no_profile) + '</div></div>';
+  var mm = String(p.units || '').toLowerCase().indexOf('mmol') >= 0, conv = function (v) { return mm ? Number(v) * MMOL : Number(v); };
+  return '<div class="card"><b>' + esc(T.profile_title) + '</b><div class="note" style="margin:4px 0 6px">' + esc(T.profile_hint) + '</div>' +
+    '<label>' + esc(T.p_basal) + '</label>' + profRows(p.basal) + '<label>' + esc(T.p_isf) + ' (' + ulabel() + ')</label>' + profRows(p.sens, conv) + '<label>' + esc(T.p_cr) + '</label>' + profRows(p.carbratio) +
+    '<label>' + esc(T.p_target) + ' (' + ulabel() + ')</label>' + profRows(p.target_low, conv) + profRows(p.target_high, conv) + '</div>';
 }
 
 function seg(name, opts, cur) {
@@ -208,30 +426,50 @@ function renderSettings() {
   var T = S.T, s = S.st, h = '';
   h += '<div><div class="sub">' + esc(T.settings) + '</div><h1 class="serif">iAPS ' + esc(T.report.toLowerCase()) + '</h1></div>';
   h += '<div class="card"><b>' + esc(T.look) + '</b><label>' + esc(T.theme) + '</label>' + seg('theme', [['night', T.theme_night], ['fresh', T.theme_fresh], ['editorial', T.theme_editorial]], s.theme) +
-    '<label>' + esc(T.pdf_style) + '</label>' + seg('pdf_style', [['band', T.style_band], ['editorial', T.style_editorial]], s.pdf_style) +
-    '<label>' + esc(T.icon_title) + '</label><div class="icons" role="group">' + ['1', '2', '3'].map(function (n) { return '<button data-set="icon" data-val="' + n + '" aria-pressed="' + (s.icon === n) + '" aria-label="' + esc(T.icon_title) + ' ' + n + '"><img src="/static/icons/icon-' + n + '-180.png" alt=""></button>'; }).join('') + '</div><div class="note" style="margin-top:8px">' + esc(T.icon_hint) + '</div></div>';
+    '<label>' + esc(T.pdf_style) + '</label>' + seg('pdf_style', [['band', T.style_band], ['editorial', T.style_editorial]], s.pdf_style) + '</div>';
   h += '<div class="card"><label style="margin-top:0">' + esc(T.unit) + '</label>' + seg('unit', [['mmol', 'mmol/L'], ['mgdl', 'mg/dL']], s.unit) +
     '<label>' + esc(T.language) + '</label>' + seg('lang', [['bg', 'Български'], ['de', 'Deutsch'], ['en', 'English']], s.lang) + '</div>';
   h += '<div class="card"><b>' + esc(T.targets) + ' (mg/dL)</b><div class="grid2"><div><label for="low">' + esc(T.low_limit) + '</label><input id="low" type="number" inputmode="numeric" value="' + s.low + '"></div><div><label for="high">' + esc(T.high_limit) + '</label><input id="high" type="number" inputmode="numeric" value="' + s.high + '"></div></div>' +
     '<label for="name">' + esc(T.name) + '</label><input id="name" value="' + esc(s.name) + '" autocomplete="off"><label for="dob">' + esc(T.dob) + '</label><input id="dob" value="' + esc(s.dob) + '" placeholder="01.01.1980" autocomplete="off">' +
     '<label for="tz">' + esc(T.timezone) + '</label><input id="tz" list="tzs" value="' + esc(s.tz) + '"><datalist id="tzs"><option value="Europe/Berlin"><option value="Europe/Sofia"><option value="Europe/Vienna"><option value="Europe/Zurich"><option value="UTC"></datalist></div>';
+  h += '<div class="card"><b>' + esc(T.meal_times) + '</b><div class="note" style="margin:4px 0 0">' + esc(T.meal_times_hint) + '</div><div class="grid2"><div><label for="meal_lunch">' + esc(T.lunch_from) + '</label><input id="meal_lunch" type="time" value="' + esc(s.meal_lunch) + '"></div><div><label for="meal_snack">' + esc(T.snack_from) + '</label><input id="meal_snack" type="time" value="' + esc(s.meal_snack) + '"></div><div><label for="meal_dinner">' + esc(T.dinner_from) + '</label><input id="meal_dinner" type="time" value="' + esc(s.meal_dinner) + '"></div><div><label for="meal_night">' + esc(T.night_from) + '</label><input id="meal_night" type="time" value="' + esc(s.meal_night) + '"></div></div></div>';
+  h += profileCard();
   h += '<div class="card"><b>iAPS</b><div class="note" style="margin-top:4px">' + esc(T.connect_hint) + '</div><label>' + esc(T.server_address) + '</label><p class="mono">' + esc(s.address) + '</p><label>' + esc(T.api_secret) + '</label><p class="mono">' + esc(s.secret) + '</p></div>';
   h += '<div class="card"><b>' + esc(T.import_title) + '</b><div class="note" style="margin:4px 0 12px">' + esc(T.import_desc) + '</div><input id="csv" type="file" accept=".csv,text/csv,.txt"><div class="note" id="imp" style="margin-top:8px"></div></div>';
   h += '<div class="note" style="text-align:center">v' + esc(s.version) + '</div>';
   $('app').innerHTML = h; bind();
 }
 
-function render() { if (S.tab === 'report') renderReport(); else renderSettings(); $('nav-report').setAttribute('aria-pressed', S.tab === 'report'); $('nav-settings').setAttribute('aria-pressed', S.tab === 'settings'); }
+function render() {
+  ({report: renderReport, day: renderDay, meals: renderMeals, settings: renderSettings})[S.tab]();
+  ['report', 'day', 'meals', 'settings'].forEach(function (t) { $('nav-' + t).setAttribute('aria-pressed', S.tab === t); });
+}
 
 async function save(patch) {
   await api('/ui/api/settings', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(patch)});
   await load(); toast(S.T.saved);
 }
 
+function openDay(ymd) { S.date = ymd; S.tab = 'day'; window.scrollTo(0, 0); load(); }
 function bind() {
-  document.querySelectorAll('[data-days]').forEach(function (b) { b.onclick = async function () { S.days = Number(b.dataset.days); await load(); }; });
+  document.querySelectorAll('[data-days]').forEach(function (b) { b.onclick = async function () { S.days = Number(b.dataset.days); S.range = null; S.custom = false; await load(); }; });
+  document.querySelectorAll('[data-custom]').forEach(function (b) { b.onclick = function () { S.custom = !S.custom; if (S.rep || S.meals) render(); }; });
+  var go = $('rgo');
+  if (go) go.onclick = async function () {
+    var f = $('rf').value, t = $('rt').value; if (!f || !t) return;
+    S.range = f <= t ? {from: f, to: t} : {from: t, to: f}; S.custom = true; await load();
+  };
+  document.querySelectorAll('[data-day]').forEach(function (r) {
+    r.onclick = function () { openDay(r.dataset.day); };
+    r.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDay(r.dataset.day); } };
+  });
+  var dp = $('dprev'), dn = $('dnext'), dt = $('dtoday'), dk = $('dpick');
+  if (dp) dp.onclick = function () { S.date = addDays(S.date, -1); load(); };
+  if (dn) dn.onclick = function () { if (S.date < S.today) { S.date = addDays(S.date, 1); load(); } };
+  if (dt) dt.onclick = function () { S.date = null; load(); };
+  if (dk) dk.onchange = function () { if (dk.value) { S.date = dk.value > S.today ? S.today : dk.value; load(); } };
   document.querySelectorAll('[data-set]').forEach(function (b) { b.onclick = function () { var p = {}; p[b.dataset.set] = b.dataset.val; save(p); }; });
-  ['low', 'high', 'name', 'dob', 'tz'].forEach(function (k) { var e = $(k); if (e) e.onchange = function () { var p = {}; p[k] = e.value; save(p); }; });
+  ['low', 'high', 'name', 'dob', 'tz', 'meal_lunch', 'meal_snack', 'meal_dinner', 'meal_night'].forEach(function (k) { var e = $(k); if (e) e.onchange = function () { var p = {}; p[k] = e.value; save(p); }; });
   var f = $('csv');
   if (f) f.onchange = async function () {
     var file = f.files[0]; if (!file) return;
@@ -241,8 +479,9 @@ function bind() {
   };
 }
 
-$('nav-report').onclick = function () { S.tab = 'report'; load(); window.scrollTo(0, 0); };
-$('nav-settings').onclick = function () { S.tab = 'settings'; load(); window.scrollTo(0, 0); };
+['report', 'day', 'meals', 'settings'].forEach(function (t) {
+  $('nav-' + t).onclick = function () { if (t === 'day' && S.tab !== 'day') S.date = null; S.tab = t; load(); window.scrollTo(0, 0); };
+});
 load().catch(function () { $('app').innerHTML = '<div class="card note">Няма връзка със сървъра.</div>'; });
 </script>
 </body>

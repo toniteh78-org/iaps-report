@@ -4,7 +4,7 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -20,8 +20,7 @@ app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 THEMES = ("night", "fresh", "editorial")
 PDF_STYLES = ("band", "editorial")
-ICONS = ("1", "2", "3")
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 
 
 # ---------- Nightscout-compatible API (what iAPS talks to) ----------
@@ -202,8 +201,10 @@ def post_settings():
         clean["theme"] = d["theme"]
     if d.get("pdf_style") in PDF_STYLES:
         clean["pdf_style"] = d["pdf_style"]
-    if d.get("icon") in ICONS:
-        clean["icon"] = d["icon"]
+    for k in ("meal_lunch", "meal_snack", "meal_dinner", "meal_night"):
+        v = str(d.get(k, ""))
+        if len(v) == 5 and v[2] == ":" and v[:2].isdigit() and v[3:].isdigit() and int(v[:2]) < 24 and int(v[3:]) < 60:
+            clean[k] = v
     core.set_settings(clean)
     return jsonify({"ok": True})
 
@@ -213,20 +214,110 @@ def strings():
     return jsonify(T.get(request.args.get("lang", "bg"), T["bg"]))
 
 
+def parse_range():
+    """?from=YYYY-MM-DD&to=YYYY-MM-DD (max 366 days) or ?days=N. Returns (days, end_date_or_None)."""
+    f, t = request.args.get("from"), request.args.get("to")
+    if f and t:
+        try:
+            a, b = date.fromisoformat(f), date.fromisoformat(t)
+        except ValueError:
+            return None, None
+        if b < a:
+            a, b = b, a
+        return min((b - a).days + 1, 366), b
+    try:
+        return max(1, min(int(request.args.get("days", 14)), 365)), None
+    except ValueError:
+        return 14, None
+
+
 @app.get("/ui/api/report")
 def get_report():
-    days = max(1, min(int(request.args.get("days", 14)), 365))
-    return jsonify(report.build(days, ui_settings()))
+    days, end = parse_range()
+    if days is None:
+        return jsonify({"error": "bad date"}), 400
+    return jsonify(report.build(days, ui_settings(), end))
+
+
+@app.get("/ui/api/day")
+def get_day():
+    s = ui_settings()
+    tz = ZoneInfo(s.get("tz") or "Europe/Berlin")
+    try:
+        d = date.fromisoformat(request.args["date"]) if request.args.get("date") else datetime.now(tz).date()
+    except ValueError:
+        return jsonify({"error": "bad date"}), 400
+    return jsonify(report.day(d, s))
+
+
+@app.get("/ui/api/meals")
+def get_meals():
+    s = ui_settings()
+    days, end = parse_range()
+    if days is None:
+        return jsonify({"error": "bad date"}), 400
+    days = min(days, 92)
+    tz = ZoneInfo(s.get("tz") or "Europe/Berlin")
+    end = end or datetime.now(tz).date()
+    rows = []
+    for i in range(days):
+        d = end - timedelta(days=i)
+        for m in report.day(d, s)["meals"]:
+            m = dict(m)
+            m.pop("curve", None)
+            m["date"] = d.isoformat()
+            rows.append(m)
+    rows.sort(key=lambda m: m["ts"], reverse=True)
+    agg = {}
+    for k in report.MEAL_KINDS:
+        ms = [m for m in rows if m["kind"] == k]
+        if not ms:
+            continue
+
+        def av(f, ms=ms):
+            v = [f(m) for m in ms if f(m) is not None]
+            return (sum(v) / len(v)) if v else None
+
+        agg[k] = {
+            "n": len(ms), "carbs": av(lambda m: m["g"]), "g0": av(lambda m: m["g0"]),
+            "rise": av(lambda m: (m["peak"] - m["g0"]) if m["peak"] is not None and m["g0"] is not None else None),
+            "peak_min": av(lambda m: m["peak_min"]), "g2h": av(lambda m: m["g2h"]),
+            "manual": av(lambda m: sum(b["u"] for b in m["manual"])), "smb": av(lambda m: m["smb_u"]),
+        }
+    return jsonify({"from": (end - timedelta(days=days - 1)).isoformat(), "to": end.isoformat(), "meals": rows, "agg": agg,
+                    "low": float(s["low"]), "high": float(s["high"])})
+
+
+@app.get("/ui/api/profile")
+def get_profile():
+    row = core.conn().execute("SELECT ts, raw FROM profiles ORDER BY ts DESC LIMIT 1").fetchone()
+    if not row:
+        return jsonify({"has": False})
+    try:
+        obj = json.loads(row[1])
+        if isinstance(obj, list):
+            obj = obj[0] if obj else {}
+        store = obj.get("store") or {}
+        prof = store.get(obj.get("defaultProfile") or "default") or (next(iter(store.values())) if store else {})
+    except (ValueError, TypeError, AttributeError):
+        return jsonify({"has": False})
+    out = {"has": True, "ts": row[0], "units": prof.get("units") or obj.get("units"), "dia": prof.get("dia")}
+    for k in ("basal", "carbratio", "sens", "target_low", "target_high"):
+        v = prof.get(k)
+        out[k] = [{"time": x.get("time"), "value": x.get("value")} for x in v] if isinstance(v, list) else []
+    return jsonify(out)
 
 
 @app.get("/ui/report.pdf")
 def get_pdf():
-    days = max(1, min(int(request.args.get("days", 14)), 365))
+    days, end = parse_range()
+    if days is None:
+        return "bad date", 400
     s = ui_settings()
     lang = request.args.get("lang", s["lang"])
     if lang not in T:
         lang = "bg"
-    rep = report.build(days, s)
+    rep = report.build(days, s, end)
     pdf = pdfgen.render(rep, s, lang, s["unit"])
     name = f"report-{rep['from']}_{rep['to']}-{lang}.pdf"
     return Response(pdf, mimetype="application/pdf", headers={"Content-Disposition": f'inline; filename="{name}"'})
@@ -305,10 +396,9 @@ THEME_COLORS = {"night": "#0E1F26", "fresh": "#EAF3F0", "editorial": "#FBFAF7"}
 def index():
     s = core.get_settings()
     theme = s["theme"] if s["theme"] in THEMES else "fresh"
-    icon = s["icon"] if s["icon"] in ICONS else "1"
     with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as fh:
         html = fh.read()
-    html = html.replace("__THEME__", theme).replace("__ICON__", icon).replace("__THEMECOLOR__", THEME_COLORS[theme])
+    html = html.replace("__THEME__", theme).replace("__THEMECOLOR__", THEME_COLORS[theme])
     return Response(html, mimetype="text/html", headers={"Cache-Control": "no-cache"})
 
 
@@ -320,14 +410,13 @@ def static_files(p):
 @app.get("/manifest.webmanifest")
 def manifest():
     s = core.get_settings()
-    icon = s["icon"] if s["icon"] in ICONS else "1"
     theme = s["theme"] if s["theme"] in THEMES else "fresh"
     data = {
         "name": "iAPS отчет", "short_name": "Отчет", "start_url": "/", "display": "standalone", "lang": "bg",
         "background_color": THEME_COLORS[theme], "theme_color": THEME_COLORS[theme],
         "icons": [
-            {"src": f"/static/icons/icon-{icon}-180.png", "sizes": "180x180", "type": "image/png"},
-            {"src": f"/static/icons/icon-{icon}-512.png", "sizes": "512x512", "type": "image/png"},
+            {"src": "/static/icon-180.png", "sizes": "180x180", "type": "image/png"},
+            {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
         ],
     }
     return Response(json.dumps(data, ensure_ascii=False), mimetype="application/manifest+json")

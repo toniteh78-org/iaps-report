@@ -13,7 +13,8 @@ MMOL = 18.0182
 DEFAULTS = {
     "unit": "mmol", "lang": "bg", "low": "70", "high": "180",
     "name": "", "dob": "", "tz": "Europe/Berlin",
-    "theme": "fresh", "pdf_style": "band", "icon": "1",
+    "theme": "fresh", "pdf_style": "band",
+    "meal_lunch": "10:30", "meal_snack": "15:00", "meal_dinner": "17:30", "meal_night": "22:00",
 }
 
 _lock = threading.Lock()
