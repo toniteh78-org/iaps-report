@@ -1,0 +1,22 @@
+manifestVersion: 1
+id: toniteh78-finansi
+category: finance
+name: Финанси
+version: "2.66"
+tagline: Моите финанси в браузъра
+description: >-
+  Личното финансово табло като приложение на твоя Umbrel. Данните се пазят в браузъра,
+  с който го отваряш, и не се синхронизират с телефона.
+developer: toniteh78
+website: https://github.com/toniteh78-org/iaps-report
+repo: https://github.com/toniteh78-org/iaps-report
+support: https://github.com/toniteh78-org/iaps-report/issues
+icon: https://raw.githubusercontent.com/toniteh78-org/iaps-report/main/toniteh78-finansi/icon.png
+port: 3878
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+releaseNotes: ""
+submitter: toniteh78
+submission: https://github.com/toniteh78-org/iaps-report
