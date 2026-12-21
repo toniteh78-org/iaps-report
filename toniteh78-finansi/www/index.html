@@ -16830,7 +16830,8 @@ body.n68-big .section-head h2{font-size:15px;gap:5px}
 body.n68-big .section-head h2>.ico{display:none}
 body.n68-big #sec-transactions .n57-seg button{font-size:11px;padding-left:2px;padding-right:2px}
 body.n68-big #sec-transactions .n62-navl{font-size:12px;padding-left:2px;padding-right:2px}
-body.n68-big #n66Pk .n66-pkt{flex-direction:column;align-items:center;text-align:center}
+body.n68-mid #n66Pk .n66-pkt{flex-direction:column;align-items:center;text-align:center}
+body.n68-mid #pocketsList{grid-template-columns:1fr!important}
 .n65-wb{flex-wrap:wrap;min-width:0}.n65-wb .n65-pill{white-space:normal!important;max-width:100%;min-width:0;box-sizing:border-box}
 .field input.n68-time{display:block;width:100%;height:46px;margin-top:8px;text-align:center}
 #modalBody:has(#nfEntry) .modal-actions{display:none}
@@ -16843,7 +16844,8 @@ body.n68-big #n66Pk .n66-pkt{flex-direction:column;align-items:center;text-align
 // 2.68
 function n68() {
   try {
-    document.body.classList.toggle('n68-big', innerWidth / (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1) < 290);
+    const ew = innerWidth / (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1);
+    document.body.classList.toggle('n68-big', ew < 290); document.body.classList.toggle('n68-mid', ew < 330);
     const sec = document.getElementById('sec-transactions'), head = sec?.querySelector('.section-head');
     if (head && !head.querySelector('.n68-sb')) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'n68-sb n59-keep'; b.setAttribute('aria-label', C3('Търси', 'Suchen', 'Search')); b.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
