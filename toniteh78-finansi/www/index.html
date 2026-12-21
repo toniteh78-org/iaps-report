@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Финанси">
-<meta name="finance-version" content="2.66.1">
-<meta name="finance-build" content="202612211908">
+<meta name="finance-version" content="2.67.1">
+<meta name="finance-build" content="202612212003">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💸%3C/text%3E%3C/svg%3E">
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js" integrity="sha256-qnKBpGsr7nLVfYf3EP99TghbbERoGw63lVbdJRPJbqg=" crossorigin="anonymous"></script>
@@ -2255,6 +2255,7 @@ function saveState(s, opts = {}) {
   catch { alert('Данните не можаха да се запишат. Направи експорт.'); }
   persistNative();
   if (!opts.fromSync && typeof fsSchedule === 'function') try { fsSchedule(); } catch (e) {}
+  if (!opts.fromUmbrel && typeof ubSchedule === 'function') try { ubSchedule(); } catch (e) {}
 }
 // Копие във файл в приложението (само в новото приложение — старото не познава съобщението)
 let persistTimer;
@@ -7039,6 +7040,7 @@ window.openSettings = async () => {
     <div class="set-sep">Данни</div>
     ${window.FINANCE_ICLOUD ? item('☁️', IC3('Бекъп в iCloud'), icloudSub(), 'openICloud()') : ''}
     ${FSYNC ? item('🔄', FS3('Синхронизация'), fsSub(), 'openFsync()') : ''}
+    ${UB_APP || UB_WEB ? item('🔄', 'Umbrel', esc(ubSub()), 'openUmbrel()') : ''}
     ${item('⬆️', 'Импорт', 'бекъп (.json) или Excel (.xlsx)', "closeModal();document.getElementById('importFile').click()")}
     ${item('⬇️', 'Експорт', 'бекъп на всичко (.json)', "closeModal();document.getElementById('exportBtn').click()")}
     ${item('🧾', 'Крипто данък', 'продажби по години, CSV за декларацията', 'openTaxReport()')}
@@ -9022,6 +9024,251 @@ window.fsStop = async () => {
 if (FSYNC) {
   setTimeout(() => fsSchedule(100), 1500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fsSchedule(800); else if (fsOn()) { clearTimeout(fsTimer); fsSyncNow(); } });
+}
+
+// ========== СИНХРОН С UMBREL (2.67) ==========
+// Отделен канал до „папката“: същото сливане запис по запис (fsMerge), своя база. Шифроване AES-256-GCM тук,
+// в страницата — Umbrel пази само шифрован файл. Ключът стига до телефона с QR код.
+const UB_WEB = !!window.FINANCE_UMBREL;
+const UB_APP = !!(window.FINANCE_LOCAL && window.webkit?.messageHandlers?.umbrel);
+const UB_BASE = 'finance_umbrel_base', UB_CONN = 'finance_umbrel_conn', UB_LAST = 'finance_umbrel_last', UB_ERR = 'finance_umbrel_err', UB_SAFE = 'finance_umbrel_before';
+let ubConn = null, ubTimer = null, ubBusy = false, ubAgain = false, ubSeen = -1, ubDirty = true;
+const ubHex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+const ubBytes = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+const ubRand = n => crypto.getRandomValues(new Uint8Array(n));
+// --- AES-256-GCM (NIST SP 800-38D). Браузърът не дава crypto.subtle по http, затова е тук. ---
+const UB_SBOX = (() => {
+  const s = new Uint8Array(256), rot = (x, n) => ((x << n) | (x >>> (8 - n))) & 255;
+  let p = 1, q = 1;
+  do {
+    p = (p ^ (p << 1) ^ (p & 128 ? 0x1b : 0)) & 255;
+    q ^= q << 1; q ^= q << 2; q ^= q << 4; q &= 255; if (q & 128) q ^= 0x09;
+    s[p] = (q ^ rot(q, 1) ^ rot(q, 2) ^ rot(q, 3) ^ rot(q, 4) ^ 0x63) & 255;
+  } while (p !== 1);
+  s[0] = 0x63; return s;
+})();
+function ubAes(key) {
+  const x2 = a => ((a << 1) ^ (a & 128 ? 0x1b : 0)) & 255, w = new Uint8Array(240);
+  w.set(key);
+  for (let i = 32, rc = 1; i < 240; i += 4) {
+    let t = [w[i - 4], w[i - 3], w[i - 2], w[i - 1]];
+    if (i % 32 === 0) { t = [UB_SBOX[t[1]] ^ rc, UB_SBOX[t[2]], UB_SBOX[t[3]], UB_SBOX[t[0]]]; rc = x2(rc); }
+    else if (i % 32 === 16) t = t.map(b => UB_SBOX[b]);
+    for (let j = 0; j < 4; j++) w[i + j] = w[i - 32 + j] ^ t[j];
+  }
+  return block => {
+    const s = new Uint8Array(16), u = new Uint8Array(16);
+    for (let i = 0; i < 16; i++) s[i] = block[i] ^ w[i];
+    for (let r = 1; r <= 14; r++) {
+      for (let i = 0; i < 16; i++) u[i] = UB_SBOX[s[(i + (i % 4) * 4) % 16]];   // SubBytes + ShiftRows
+      for (let c = 0; c < 16; c += 4) {
+        const a = u[c], b = u[c + 1], d = u[c + 2], e = u[c + 3];
+        if (r < 14) {                                                            // MixColumns
+          u[c] = x2(a) ^ x2(b) ^ b ^ d ^ e; u[c + 1] = a ^ x2(b) ^ x2(d) ^ d ^ e;
+          u[c + 2] = a ^ b ^ x2(d) ^ x2(e) ^ e; u[c + 3] = x2(a) ^ a ^ b ^ d ^ x2(e);
+        }
+      }
+      for (let i = 0; i < 16; i++) s[i] = u[i] ^ w[16 * r + i];
+    }
+    return s;
+  };
+}
+function ubGhash(h) {
+  // таблица 16×(4 думи) за умножение в GF(2^128) по 4 бита
+  const T = [], V = new DataView(h.buffer, h.byteOffset, 16);
+  let v = [V.getUint32(0), V.getUint32(4), V.getUint32(8), V.getUint32(12)];
+  const half = a => { const c = a[3] & 1; return [(a[0] >>> 1) ^ (c ? 0xe1000000 : 0), (a[1] >>> 1) | (a[0] << 31), (a[2] >>> 1) | (a[1] << 31), (a[3] >>> 1) | (a[2] << 31)].map(x => x >>> 0); };
+  const base = []; for (let i = 0; i < 4; i++) { base.push(v); v = half(v); }
+  for (let n = 0; n < 16; n++) { const z = [0, 0, 0, 0]; for (let i = 0; i < 4; i++) if (n & (8 >> i)) for (let k = 0; k < 4; k++) z[k] ^= base[i][k]; T.push(z); }
+  const R = [0, 0x1c20, 0x3840, 0x2460, 0x7080, 0x6ca0, 0x48c0, 0x54e0, 0xe100, 0xfd20, 0xd940, 0xc560, 0x9180, 0x8da0, 0xa9c0, 0xb5e0];
+  const Y = new Uint8Array(16);
+  return {
+    add(data) {
+      for (let off = 0; off < data.length; off += 16) {
+        for (let i = 0; i < 16 && off + i < data.length; i++) Y[i] ^= data[off + i];
+        let z0 = 0, z1 = 0, z2 = 0, z3 = 0;
+        for (let i = 31; i >= 0; i--) {
+          const nib = i & 1 ? Y[i >> 1] & 15 : Y[i >> 1] >> 4;
+          if (i !== 31) { const rem = z3 & 15; z3 = (z3 >>> 4) | (z2 << 28); z2 = (z2 >>> 4) | (z1 << 28); z1 = (z1 >>> 4) | (z0 << 28); z0 = (z0 >>> 4) ^ (R[rem] << 16); }
+          const m = T[nib]; z0 ^= m[0]; z1 ^= m[1]; z2 ^= m[2]; z3 ^= m[3];
+        }
+        const o = new DataView(Y.buffer); o.setUint32(0, z0 >>> 0); o.setUint32(4, z1 >>> 0); o.setUint32(8, z2 >>> 0); o.setUint32(12, z3 >>> 0);
+      }
+    },
+    out: () => Y.slice()
+  };
+}
+function ubGcm(key, iv, input, seal) {
+  const enc = ubAes(key), ctr = new Uint8Array(16), out = new Uint8Array(input.length), view = new DataView(ctr.buffer);
+  ctr.set(iv); ctr[15] = 1;
+  const g = ubGhash(enc(new Uint8Array(16))), first = enc(ctr);
+  for (let off = 0, n = 2; off < input.length; off += 16, n++) {
+    view.setUint32(12, n); const k = enc(ctr);
+    for (let i = 0; i < 16 && off + i < input.length; i++) out[off + i] = input[off + i] ^ k[i];
+  }
+  g.add(seal ? out : input);
+  const len = new Uint8Array(16), lv = new DataView(len.buffer), bits = input.length * 8;
+  lv.setUint32(8, Math.floor(bits / 4294967296)); lv.setUint32(12, bits >>> 0); g.add(len);
+  const tag = g.out(); for (let i = 0; i < 16; i++) tag[i] ^= first[i];
+  return { out, tag };
+}
+function ubSeal(keyHex, text) {
+  const iv = ubRand(12), r = ubGcm(ubBytes(keyHex), iv, new TextEncoder().encode(text), true);
+  const all = new Uint8Array(12 + r.out.length + 16); all.set(iv); all.set(r.out, 12); all.set(r.tag, 12 + r.out.length);
+  let s = ''; for (let i = 0; i < all.length; i += 0x8000) s += String.fromCharCode(...all.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function ubOpen(keyHex, blob) {
+  const all = Uint8Array.from(atob(blob), c => c.charCodeAt(0));
+  if (all.length < 28) throw new Error('crypto');
+  const r = ubGcm(ubBytes(keyHex), all.subarray(0, 12), all.subarray(12, all.length - 16), false);
+  let diff = 0; for (let i = 0; i < 16; i++) diff |= r.tag[i] ^ all[all.length - 16 + i];
+  if (diff) throw new Error('crypto');
+  return new TextDecoder().decode(r.out);
+}
+// --- връзката ---
+const ubCode = c => `FINUMB1|${c.url}|${c.key}|${c.token}`;
+function ubParse(text) {
+  const m = String(text || '').trim().match(/^FINUMB1\|(https?:\/\/[^|\s\/]+)\|([0-9a-f]{64})\|([0-9a-f]{32})$/);
+  return m ? { url: m[1], key: m[2], token: m[3] } : null;
+}
+const ubNative = m => window.webkit.messageHandlers.umbrel.postMessage(m);
+const ubOn = () => !!ubConn;
+async function ubLoad() {
+  if (UB_APP) { try { ubConn = ubParse((await ubNative({ action: 'load' })).code); } catch { ubConn = null; } }
+  else if (UB_WEB) ubConn = ubParse(localStorage.getItem(UB_CONN));
+}
+async function ubKeep(c) {
+  if (UB_APP) await ubNative({ action: 'save', code: ubCode(c) }); else localStorage.setItem(UB_CONN, ubCode(c));
+  ubConn = c; ubSeen = -1; ubDirty = true;
+  [UB_BASE, UB_LAST, UB_ERR].forEach(k => localStorage.removeItem(k));   // нова връзка → сливането е обединение, нищо не се трие
+}
+async function ubDrop() {
+  if (UB_APP) { try { await ubNative({ action: 'forget' }); } catch {} } else localStorage.removeItem(UB_CONN);
+  ubConn = null; [UB_BASE, UB_LAST, UB_ERR].forEach(k => localStorage.removeItem(k));
+}
+async function ubRequest(method, body, have) {
+  const q = have >= 0 ? `?have=${have}` : '';
+  let status, text;
+  if (UB_APP) ({ status, text } = await ubNative({ action: 'request', method, query: q, body: body ? JSON.stringify(body) : '' }));
+  else {
+    const r = await fetch('/api/data' + q, { method, headers: { 'X-Token': ubConn.token, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    status = r.status; text = await r.text();
+  }
+  if (status === 401) throw new Error('token');
+  if (status === 409) throw new Error('conflict');
+  if (status !== 200) throw new Error('net');
+  return JSON.parse(text);
+}
+const ubErr = code => ({
+  token: LX('Връзката е прекъсната — покажи QR кода в Umbrel и сканирай пак.', 'Verbindung getrennt – QR in Umbrel anzeigen und neu scannen.', 'Disconnected – show the QR in Umbrel and scan again.'),
+  crypto: LX('Данните в Umbrel не се отварят с този ключ.', 'Die Daten in Umbrel lassen sich mit diesem Schlüssel nicht öffnen.', 'The data in Umbrel cannot be opened with this key.'),
+  massdelete: LX('Спрях: щеше да се изтрие повече от половината. Натисни „Синхронизирай сега“, за да решиш.', 'Gestoppt: mehr als die Hälfte würde gelöscht. Tippe auf „Jetzt synchronisieren“.', 'Stopped: more than half would be deleted. Press “Sync now” to decide.')
+}[code] || LX('Няма връзка с Umbrel.', 'Keine Verbindung zu Umbrel.', 'Cannot reach Umbrel.'));
+const ubReal = s => !!((s.transactions || []).length || (s.assets || []).length || (s.contracts || []).length || (s.wallets || []).some(w => Number(w.balance)));
+function ubSchedule(ms = 2500) { ubDirty = true; if (!ubOn()) return; clearTimeout(ubTimer); ubTimer = setTimeout(() => ubSync(), ms); }
+async function ubSync(manual) {
+  if (!ubOn() || storageBroken || PREVIEW) return;
+  if (ubBusy) { ubAgain = true; return; }
+  ubBusy = true;
+  try {
+    const dirty = ubDirty; ubDirty = false;
+    const r = await ubRequest('GET', null, dirty || manual ? -1 : ubSeen);
+    if (!r.same) {
+      const remote = r.blob ? JSON.parse(ubOpen(ubConn.key, r.blob)).records || {} : {};
+      // от тук до записа на състоянието — без чакане, за да не се изпусне нова промяна
+      const cur = loadState(), L = fsMap(toRecords(cur)), has = !!Object.keys(remote).length;
+      const B = has ? JSON.parse(localStorage.getItem(UB_BASE) || '{}') : {}, R = fsMap(remote);
+      const first = !Object.keys(B).length;
+      if (!(first && !has && !ubReal(cur))) {                        // празно устройство не пълни Umbrel с начални настройки
+        const out = first && has && !ubReal(cur) ? R : fsMerge(L, R, B).out;
+        const nL = Object.keys(L).length, nO = Object.keys(out).length;
+        if (ubReal(cur) && nL > 20 && nO < nL / 2 && !(manual && confirm(LX(`Ще се изтрият ${nL - nO} от ${nL} записа тук. Продължи?`, `${nL - nO} von ${nL} Einträgen werden hier gelöscht. Fortfahren?`, `${nL - nO} of ${nL} entries here will be deleted. Continue?`)))) throw new Error('massdelete');
+        const objs = Object.fromEntries(Object.entries(out).map(([k, v]) => [k, JSON.parse(v)]));
+        if (!fsSame(out, L)) {
+          if (first && ubReal(cur)) try { localStorage.setItem(UB_SAFE, JSON.stringify(cur)); } catch {}
+          saveState(fsApply(loadState(), objs), { fromSync: true, fromUmbrel: true }); render();
+          if (typeof fsSchedule === 'function') fsSchedule();         // да стигне и до папката/семейството
+        }
+        if (!has || !fsSame(out, R)) ubSeen = (await ubRequest('PUT', { v: r.v, blob: ubSeal(ubConn.key, JSON.stringify({ v: 1, records: objs })) }, -1)).v;
+        else ubSeen = r.v;
+        localStorage.setItem(UB_BASE, JSON.stringify(out));
+      } else ubSeen = r.v;
+    }
+    localStorage.setItem(UB_LAST, Date.now()); localStorage.removeItem(UB_ERR);
+    if (manual) toast(LX('Синхронизирано', 'Synchronisiert', 'Synced'), 'success');
+  } catch (e) {
+    const code = String(e?.message || e);
+    ubDirty = true;
+    if (code === 'conflict') ubAgain = true;
+    else { localStorage.setItem(UB_ERR, code); if (manual) toast(ubErr(code), 'error'); }
+  } finally {
+    ubBusy = false;
+    if (document.getElementById('ubBox')) renderUmbrel();
+    if (ubAgain) { ubAgain = false; ubSchedule(700); }
+  }
+}
+// --- прозорецът ---
+function ubSub() {
+  if (!ubOn()) return LX('свържи с QR', 'per QR verbinden', 'connect with QR');
+  const err = localStorage.getItem(UB_ERR), last = Number(localStorage.getItem(UB_LAST) || 0);
+  if (err) return ubErr(err);
+  return last ? LX('последно: ', 'zuletzt: ', 'last: ') + new Date(last).toLocaleString(LOC(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : LX('свързано', 'verbunden', 'connected');
+}
+let ubClaimed = false;
+window.openUmbrel = async () => {
+  closeModal(); try { closeDrawer(); } catch {}
+  openModal('Umbrel', '<div id="ubBox"></div>');
+  await ubLoad();
+  if (UB_WEB && !ubOn()) {
+    try { ubClaimed = (await (await fetch('/api/claim')).json()).claimed; } catch { ubClaimed = false; }
+    if (!ubClaimed) await ubPair();
+  }
+  renderUmbrel();
+};
+function renderUmbrel() {
+  const box = document.getElementById('ubBox'); if (!box) return;
+  const note = t => `<p style="font-size:13px;color:var(--muted);line-height:1.5;margin:10px 0">${t}</p>`;
+  const btn = (cls, js, t) => `<div class="modal-actions" style="margin-top:8px"><button type="button" class="${cls}" style="width:100%;justify-content:center" onclick="${js}">${t}</button></div>`;
+  let h = ubOn() ? `<div style="font-size:14px;line-height:1.5;margin-bottom:8px;text-align:center">${esc(ubSub())}</div>` : '';
+  if (UB_WEB && ubOn()) h += `<div style="display:flex;justify-content:center;margin:8px 0">${qrSvg(ubCode(ubConn))}</div>`
+    + note(LX('На телефона: Настройки → Umbrel → Сканирай QR. Кодът отваря всичките ти данни — не го снимай и не го пращай.', 'Am Handy: Einstellungen → Umbrel → QR scannen. Der Code öffnet alle deine Daten – nicht fotografieren, nicht verschicken.', 'On the phone: Settings → Umbrel → Scan QR. The code opens all your data – do not photograph or send it.'));
+  if (UB_APP && !ubOn()) h += note(LX('Отвори Финанси в Umbrel, натисни Umbrel и сканирай показания QR код.', 'Öffne Finanzen in Umbrel, tippe auf Umbrel und scanne den QR-Code.', 'Open Finance in Umbrel, press Umbrel and scan the QR code.')) + btn('btn-primary', 'ubScan()', LX('Сканирай QR', 'QR scannen', 'Scan QR'));
+  if (UB_WEB && !ubOn()) h += note(ubClaimed ? LX('Този Umbrel вече е свързан от друг браузър. Ново свързване прекъсва старото и телефонът трябва да сканира пак.', 'Dieses Umbrel ist schon mit einem anderen Browser verbunden. Neu verbinden trennt die alte Verbindung.', 'This Umbrel is already connected from another browser. Reconnecting drops the old connection.') : ubErr('net'));
+  if (ubOn()) h += btn('btn-primary', 'ubSync(true)', LX('Синхронизирай сега', 'Jetzt synchronisieren', 'Sync now'));
+  if (UB_WEB) h += btn('btn-secondary', 'ubNewLink()', LX('Ново свързване', 'Neu verbinden', 'New connection'));
+  if (ubOn()) h += btn('btn-sm', 'ubStop()', LX('Спри синхронизацията тук', 'Synchronisierung hier beenden', 'Stop syncing here'));
+  box.innerHTML = h;
+}
+async function ubPair() {
+  const c = { url: location.origin, key: ubHex(ubRand(32)), token: ubHex(ubRand(16)) };
+  try {
+    const r = await fetch('/api/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: c.token }) });
+    if (!r.ok) throw new Error('net');
+    await ubKeep(c); ubSchedule(100);
+  } catch (e) { toast(ubErr('net'), 'error'); }
+}
+window.ubNewLink = async () => {
+  if (!confirm(LX('Ново свързване? Всички свързани телефони ще трябва да сканират пак. Данните по устройствата остават.', 'Neu verbinden? Alle Handys müssen erneut scannen. Die Daten auf den Geräten bleiben.', 'New connection? All phones must scan again. Data on the devices stays.'))) return;
+  await ubPair(); renderUmbrel();
+};
+window.ubScan = async () => {
+  let text = '';
+  try { text = (await window.webkit.messageHandlers.qrscan.postMessage({})).text; } catch { return; }
+  const c = ubParse(text);
+  if (!c) { toast(LX('Това не е QR кодът от Umbrel.', 'Das ist nicht der QR-Code von Umbrel.', 'This is not the Umbrel QR code.'), 'error'); return; }
+  if (!confirm(LX(`Да свържа ли с ${c.url}? Данните от двете места ще се слеят.`, `Mit ${c.url} verbinden? Die Daten beider Seiten werden zusammengeführt.`, `Connect to ${c.url}? Data from both sides will be merged.`))) return;
+  try { await ubKeep(c); } catch { toast(ubErr('net'), 'error'); return; }
+  renderUmbrel(); await ubSync(true);
+};
+window.ubStop = async () => {
+  if (!confirm(LX('Да спра ли синхронизацията тук? Данните остават.', 'Synchronisierung hier beenden? Die Daten bleiben.', 'Stop syncing here? The data stays.'))) return;
+  await ubDrop(); renderUmbrel();
+};
+if (UB_WEB || UB_APP) {
+  setTimeout(async () => { await ubLoad(); ubSchedule(100); }, 1500);
+  setInterval(() => { if (ubOn() && !ubBusy && document.visibilityState === 'visible') ubSync(); }, 15000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ubSchedule(800); });
 }
 
 // ========== 🧭 ОБЛАСТИ: 🚗 коли, 🐾 любимци (и после още) — стъпка 33 ==========
@@ -13195,6 +13442,7 @@ function n57CalDay(s, list, d) {
     const rest = [...E.top, ...E.money].filter(e => !used.has(e.l) && !/Подредба|Anordnung|Layout/.test(e.l));
     const icoFor = l => /стат|Statist|statist/i.test(l) ? ['pie', '#EC4899'] : /внос|Import|импорт/i.test(l) ? ['import', '#8B5CF6'] : /кат|Kateg|categ|таг/i.test(l) ? ['tag', '#64748B'] : /договор|Vertr|contract/i.test(l) ? ['receipt', '#0EA5E9'] : /експорт|Export|архив|backup|копие/i.test(l) ? ['db', '#14B8A6'] : /дълг|Schuld|debt/i.test(l) ? ['swap', '#22C55E'] : /данъ|Steuer|tax/i.test(l) ? ['file', '#F59E0B'] : ['spark', '#6366F1'];
     const sync = FSYNC ? [R('sync', '#0EA5E9', C3('Синхронизация', 'Synchronisierung', 'Sync'), 'closeDrawer();openFsync()')] : [];
+    if (UB_APP || UB_WEB) sync.push(R('sync', '#22C55E', 'Umbrel', 'closeDrawer();openUmbrel()'));
     return `<div class="dr-grid">
       ${T('wallet', '#14B8A6', C3('Пари', 'Geld', 'Money'), "closeDrawer();goView('money')")}${T('pie', '#EC4899', C3('Анализ', 'Analyse', 'Analysis'), "closeDrawer();goView('stats')")}${T('chart', '#8B5CF6', C3('Портфолио', 'Portfolio', 'Portfolio'), "closeDrawer();goView('invest')")}
       ${T('journal', '#3B82F6', C3('Дневник', 'Journal', 'Journal'), "closeDrawer();goView('journal')")}${T('car', '#0EA5E9', C3('Коли', 'Autos', 'Cars'), "closeDrawer();openArea('car')")}${T('paw', '#F97316', C3('Любимци', 'Haustiere', 'Pets'), "closeDrawer();openArea('pet')")}
@@ -13843,6 +14091,7 @@ window.openCopies = () => {
     <div class="n57-card">${row('db', '#14B8A6', C3('Експорт сега', 'Jetzt exportieren', 'Export now'), C3('файл .json за Файлове/iCloud', '.json-Datei für Dateien/iCloud', '.json file for Files/iCloud'), '', "closeModal();document.getElementById('exportBtn').click()")}
       ${row('import', '#8B5CF6', C3('Внеси копие', 'Kopie einlesen', 'Restore a copy'), C3('от файл .json', 'aus .json-Datei', 'from a .json file'), '', "closeModal();document.getElementById('importFile').click()")}
       ${window.FINANCE_ICLOUD ? row('sync', '#0EA5E9', C3('Копия в iCloud', 'Kopien in iCloud', 'Copies in iCloud'), C3('автоматично, връщане по дата', 'automatisch, Rückkehr nach Datum', 'automatic, restore by date'), '', 'closeModal();openICloud()') : ''}
+      ${UB_APP || UB_WEB ? row('users', '#22C55E', 'Umbrel', C3('синхрон с QR код', 'Sync per QR-Code', 'sync with QR code'), '', 'closeModal();openUmbrel()') : ''}
       ${FSYNC ? row('users', '#D946EF', C3('Синхрон и семейство', 'Sync und Familie', 'Sync and family'), C3('шифрован файл в твоя папка', 'verschlüsselte Datei in deinem Ordner', 'encrypted file in your folder'), '', 'closeModal();openFsync()') : ''}
       ${row('swap', '#F59E0B', C3('Двойници', 'Duplikate', 'Duplicates'), C3('еднакви записи → слей', 'gleiche Einträge → zusammenführen', 'same entries → merge'), '', 'closeModal();openDuplicates()')}</div>`);
 };
