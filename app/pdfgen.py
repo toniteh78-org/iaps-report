@@ -6,6 +6,7 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.utils import simpleSplit
 from reportlab.pdfgen import canvas
 
 import core
@@ -19,6 +20,7 @@ pdfmetrics.registerFont(TTFont("SerifB", os.path.join(FONTS, "DejaVuSerif-Bold.t
 INK, MUTED, TEAL = HexColor("#14282E"), HexColor("#4F6166"), HexColor("#0E7C7B")
 CREAM, MINT, LINE = HexColor("#F5F2EC"), HexColor("#E3F1EC"), HexColor("#E0DACD")
 Z_LOW, Z_OK, Z_HIGH, Z_VHIGH = HexColor("#D64545"), HexColor("#1F9D78"), HexColor("#F0A34A"), HexColor("#E3703A")
+NAVY, AMBER, BAR2 = HexColor("#12303A"), HexColor("#C9822B"), HexColor("#B9D8D3")
 W, H = A4
 M = 36
 CW = W - 2 * M
@@ -85,41 +87,81 @@ def render(rep, settings, lang, unit):
     c.setTitle(t["title"])
     c.setAuthor("iAPS Report")
     state = {"page": 1}
+    ed = settings.get("pdf_style") == "editorial"
+    ACC = INK if ed else TEAL
+    BAR_B, BAR_S, BAR_C = (INK, HexColor("#B6BFBF"), AMBER) if ed else (TEAL, BAR2, Z_HIGH)
+
+    def rbox(x, yy, w, h_, r, fill=1, stroke=0):
+        if ed:
+            c.rect(x, yy, w, h_, stroke=stroke, fill=fill)
+        else:
+            c.roundRect(x, yy, w, h_, r, stroke=stroke, fill=fill)
 
     def header(first):
         y = H - M
-        if first:
-            cx, cy = M + 18, y - 18
-            c.setStrokeColor(TEAL)
-            c.setLineWidth(3.2)
-            c.circle(cx, cy, 15, stroke=1, fill=0)
+        if first and not ed:
+            bh_ = 84
+            c.setFillColor(NAVY)
+            c.rect(0, H - bh_, W, bh_, stroke=0, fill=1)
+            cx, cy, r_ = M + 24, H - bh_ / 2, 17
+            c.setLineWidth(5.5)
+            a0 = 90.0
+            for pct, col in ((78, HexColor("#2EC4A6")), (14, HexColor("#F2B84B")), (8, HexColor("#E5534B"))):
+                ext = 360.0 * pct / 100.0
+                c.setStrokeColor(col)
+                c.arc(cx - r_, cy - r_, cx + r_, cy + r_, a0 + 1.5, ext - 3)
+                a0 += ext
+            c.setFillColor(HexColor("#FFFFFF"))
+            dp = c.beginPath()
+            dp.moveTo(cx, cy + 9)
+            dp.curveTo(cx - 4, cy + 3, cx - 7, cy - 1, cx - 7, cy - 4)
+            dp.curveTo(cx - 7, cy - 11, cx + 7, cy - 11, cx + 7, cy - 4)
+            dp.curveTo(cx + 7, cy - 1, cx + 4, cy + 3, cx, cy + 9)
+            dp.close()
+            c.drawPath(dp, stroke=0, fill=1)
+            c.setFillColor(HexColor("#FFFFFF"))
+            c.setFont("SerifB", 21)
+            c.drawString(M + 54, cy + 2, t["title"])
+            c.setFont("Sans", 9)
+            c.setFillColor(HexColor("#BFD5D6"))
+            c.drawString(M + 54, cy - 14, f'{t["period"]}: {f.full(rep["from"])} – {f.full(rep["to"])}')
+            c.setFont("Sans", 8.5)
+            c.drawRightString(W - M, cy + 6, f'{t["name"]}: {settings.get("name") or "[ … ]"}')
+            c.drawRightString(W - M, cy - 8, f'{t["dob"]}: {settings.get("dob") or "[ … ]"}')
+            return H - bh_ - 20
+        if first and ed:
+            c.setFillColor(MUTED)
+            c.setFont("SansB", 7)
+            c.drawString(M, y - 6, f'{t["report_for_doctor"].upper()}  ·  {f.full(rep["from"])} – {f.full(rep["to"])}')
+            c.setFillColor(INK)
+            c.setFont("SerifB", 26)
+            c.drawString(M, y - 34, t["title"])
+            c.setFont("Sans", 8.5)
+            c.setFillColor(MUTED)
+            c.drawRightString(W - M, y - 20, f'{t["name"]}: {settings.get("name") or "[ … ]"}')
+            c.drawRightString(W - M, y - 33, f'{t["dob"]}: {settings.get("dob") or "[ … ]"}')
             c.setStrokeColor(INK)
             c.setLineWidth(1.6)
-            p = c.beginPath()
-            p.moveTo(cx - 11, cy - 1)
-            for dx, dy in ((-6, -1), (-2, 8), (3, -9), (7, 2), (12, 2)):
-                p.lineTo(cx + dx, cy + dy)
-            c.drawPath(p, stroke=1, fill=0)
-            c.setFillColor(INK)
-            c.setFont("SerifB", 20)
-            c.drawString(M + 46, y - 16, t["title"])
-            c.setFont("Sans", 9)
-            c.setFillColor(MUTED)
-            c.drawString(M + 46, y - 31, f'{t["period"]}: {f.full(rep["from"])} – {f.full(rep["to"])}')
-            c.setFont("Sans", 8.5)
-            c.drawRightString(W - M, y - 12, f'{t["name"]}: {settings.get("name") or "[ … ]"}')
-            c.drawRightString(W - M, y - 25, f'{t["dob"]}: {settings.get("dob") or "[ … ]"}')
-            c.setStrokeColor(TEAL)
-            c.setLineWidth(2)
-            c.line(M, y - 42, W - M, y - 42)
-            return y - 58
+            c.line(M, y - 44, W - M, y - 44)
+            c.setLineWidth(0.6)
+            c.line(M, y - 47.5, W - M, y - 47.5)
+            yy = y - 64
+            if rep["has_data"]:
+                sm = t["summary"].format(tir=f'{rep["zones"]["range"]:.0f}', avg=f.glu(rep["mean"]), unit=unit_label(unit), gmi=f.num(rep["gmi"]))
+                c.setFillColor(HexColor("#233C41"))
+                c.setFont("Sans", 9.5)
+                for ln in simpleSplit(sm, "Sans", 9.5, CW):
+                    c.drawString(M, yy, ln)
+                    yy -= 13.5
+                yy -= 2
+            return yy - 6
         c.setFillColor(INK)
         c.setFont("SansB", 9)
         c.drawString(M, H - M - 8, t["title"])
         c.setFillColor(MUTED)
         c.setFont("Sans", 9)
         c.drawRightString(W - M, H - M - 8, f'{f.full(rep["from"])} – {f.full(rep["to"])}')
-        c.setStrokeColor(TEAL)
+        c.setStrokeColor(ACC)
         c.setLineWidth(1)
         c.line(M, H - M - 14, W - M, H - M - 14)
         return H - M - 30
@@ -144,10 +186,21 @@ def render(rep, settings, lang, unit):
     gap = 7
     bw = (CW - 4 * gap) / 5
     bh = 58
+    if ed:
+        c.setStrokeColor(HexColor("#CFC8B8"))
+        c.setLineWidth(0.6)
+        c.line(M, y, W - M, y)
+        c.line(M, y - bh, W - M, y - bh)
     for i, (lab, val, unit_s, bg) in enumerate(kpis):
         x = M + i * (bw + gap)
-        c.setFillColor(bg)
-        c.roundRect(x, y - bh, bw, bh, 7, stroke=0, fill=1)
+        if ed:
+            x = M + i * (CW / 5.0)
+            if i:
+                c.line(x, y, x, y - bh)
+            x += 0 if i == 0 else 0
+        else:
+            c.setFillColor(bg)
+            c.roundRect(x, y - bh, bw, bh, 7, stroke=0, fill=1)
         c.setFillColor(MUTED)
         c.setFont("Sans", 6.6)
         words, line, lines = lab.split(), "", []
@@ -175,12 +228,15 @@ def render(rep, settings, lang, unit):
     z = rep["zones"]
     parts = [(z["low"], Z_LOW, t["low"]), (z["range"], Z_OK, t["in_range"]), (z["high"], Z_HIGH, t["high"]), (z["vhigh"], Z_VHIGH, t["very_high"])]
     c.setFillColor(LINE)
-    c.roundRect(M, y - 12, CW, 12, 6, stroke=0, fill=1)
+    rbox(M, y - 12, CW, 12, 6)
     if rep["has_data"]:
         x = M
         c.saveState()
         p = c.beginPath()
-        p.roundRect(M, y - 12, CW, 12, 6)
+        if ed:
+            p.rect(M, y - 12, CW, 12)
+        else:
+            p.roundRect(M, y - 12, CW, 12, 6)
         c.clipPath(p, stroke=0, fill=0)
         for v, col, _ in parts:
             wv = CW * v / 100.0
@@ -193,7 +249,7 @@ def render(rep, settings, lang, unit):
     c.setFont("Sans", 8)
     for v, col, lab in parts:
         c.setFillColor(col)
-        c.roundRect(lx, y - 25, 7, 7, 2, stroke=0, fill=1)
+        rbox(lx, y - 25, 7, 7, 2)
         c.setFillColor(INK)
         s = f"{lab} {v:.0f}%"
         c.drawString(lx + 11, y - 24.5, s)
@@ -202,7 +258,7 @@ def render(rep, settings, lang, unit):
 
     # AGP
     c.setFillColor(INK)
-    c.setFont("SansB", 10)
+    c.setFont("SerifB" if ed else "SansB", 11 if ed else 10)
     c.drawString(M, y, f'{t["typical_day"]} ({t["median_range"]})')
     y -= 8
     ch = 120
@@ -238,14 +294,14 @@ def render(rep, settings, lang, unit):
             curve(p, top, True)
             curve(p, bot, False)
             p.close()
-            c.setFillColor(TEAL)
+            c.setFillColor(ACC)
             c.setFillAlpha(alpha)
             c.drawPath(p, stroke=0, fill=1)
             c.setFillAlpha(1)
         med = [(X(b["h"] + 0.25), Y(b["p50"])) for b in agp]
         p = c.beginPath()
         curve(p, med, True)
-        c.setStrokeColor(TEAL)
+        c.setStrokeColor(ACC)
         c.setLineWidth(1.8)
         c.drawPath(p, stroke=1, fill=0)
     else:
@@ -268,6 +324,45 @@ def render(rep, settings, lang, unit):
     c.drawString(M, y - 4, t["no_data_note"] + "  " + t["basal_note"])
     y -= 34
 
+    # daily insulin and carbs
+    ds = [d for d in rep["daily"]][-31:]
+    if ds and (any(d["has_ins"] for d in ds) or any(d["has_carbs"] for d in ds)):
+        c.setFillColor(INK)
+        c.setFont("SerifB" if ed else "SansB", 11 if ed else 10)
+        c.drawString(M, y, t["daily_charts"])
+        y -= 8
+        pw, bh2 = (CW - 24) / 2.0, 46
+        base = y - bh2 - 6
+        mx_i = max([d["bolus"] + d["basal"] for d in ds if d["has_ins"]] + [1])
+        mx_c = max([d["carbs"] for d in ds if d["has_carbs"]] + [1])
+        step = pw / len(ds)
+        bwid = max(step - 1.6, 1.0)
+        for panel in (0, 1):
+            x0 = M + panel * (pw + 24)
+            c.setFillColor(MUTED)
+            c.setFont("Sans", 7)
+            c.drawString(x0, base + bh2 + 1, t["daily_insulin"] if panel == 0 else t["daily_carbs"])
+            c.setStrokeColor(INK if ed else LINE)
+            c.setLineWidth(0.6)
+            c.line(x0, base, x0 + pw, base)
+            for i, d in enumerate(ds):
+                bx = x0 + i * step + (step - bwid) / 2.0
+                if panel == 0 and d["has_ins"]:
+                    hb = d["bolus"] / mx_i * (bh2 - 8)
+                    hs = d["basal"] / mx_i * (bh2 - 8)
+                    c.setFillColor(BAR_S)
+                    c.rect(bx, base, bwid, hs, stroke=0, fill=1)
+                    c.setFillColor(BAR_B)
+                    c.rect(bx, base + hs, bwid, hb, stroke=0, fill=1)
+                elif panel == 1 and d["has_carbs"]:
+                    c.setFillColor(BAR_C)
+                    c.rect(bx, base, bwid, d["carbs"] / mx_c * (bh2 - 8), stroke=0, fill=1)
+                if len(ds) <= 16 or i % 2 == 0:
+                    c.setFillColor(MUTED)
+                    c.setFont("Sans", 5.8)
+                    c.drawCentredString(bx + bwid / 2.0, base - 8, str(int(d["date"][8:])))
+        y = base - 38
+
     # table
     cols = [0.12, 0.13, 0.15, 0.15, 0.17, 0.13, 0.15]
     heads = [t["date"], t["carbs_g"], t["bolus_u"], t["basal_u"], f'{t["mean"]} {ul}', t["in_range"], t["coverage"]]
@@ -285,7 +380,7 @@ def render(rep, settings, lang, unit):
         for i, h_ in enumerate(heads):
             c.drawString(xs[i] + 2, yy - 8, h_)
         c.setStrokeColor(INK)
-        c.setLineWidth(1)
+        c.setLineWidth(1.4 if ed else 1)
         c.line(M, yy - 12, W - M, yy - 12)
         return yy - 12
 

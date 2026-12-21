@@ -18,7 +18,10 @@ from i18n import T
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024
 STATIC = os.path.join(os.path.dirname(__file__), "static")
-VERSION = "1.0.0"
+THEMES = ("night", "fresh", "editorial")
+PDF_STYLES = ("band", "editorial")
+ICONS = ("1", "2", "3")
+VERSION = "1.0.2"
 
 
 # ---------- Nightscout-compatible API (what iAPS talks to) ----------
@@ -195,6 +198,12 @@ def post_settings():
             clean[k] = str(d[k])[:80]
     if d.get("tz") in available_timezones():
         clean["tz"] = d["tz"]
+    if d.get("theme") in THEMES:
+        clean["theme"] = d["theme"]
+    if d.get("pdf_style") in PDF_STYLES:
+        clean["pdf_style"] = d["pdf_style"]
+    if d.get("icon") in ICONS:
+        clean["icon"] = d["icon"]
     core.set_settings(clean)
     return jsonify({"ok": True})
 
@@ -289,9 +298,18 @@ def healthz():
     return "ok"
 
 
+THEME_COLORS = {"night": "#0E1F26", "fresh": "#EAF3F0", "editorial": "#FBFAF7"}
+
+
 @app.get("/")
 def index():
-    return send_from_directory(STATIC, "index.html")
+    s = core.get_settings()
+    theme = s["theme"] if s["theme"] in THEMES else "fresh"
+    icon = s["icon"] if s["icon"] in ICONS else "1"
+    with open(os.path.join(STATIC, "index.html"), encoding="utf-8") as fh:
+        html = fh.read()
+    html = html.replace("__THEME__", theme).replace("__ICON__", icon).replace("__THEMECOLOR__", THEME_COLORS[theme])
+    return Response(html, mimetype="text/html", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/static/<path:p>")
@@ -301,7 +319,18 @@ def static_files(p):
 
 @app.get("/manifest.webmanifest")
 def manifest():
-    return send_from_directory(STATIC, "manifest.webmanifest", mimetype="application/manifest+json")
+    s = core.get_settings()
+    icon = s["icon"] if s["icon"] in ICONS else "1"
+    theme = s["theme"] if s["theme"] in THEMES else "fresh"
+    data = {
+        "name": "iAPS отчет", "short_name": "Отчет", "start_url": "/", "display": "standalone", "lang": "bg",
+        "background_color": THEME_COLORS[theme], "theme_color": THEME_COLORS[theme],
+        "icons": [
+            {"src": f"/static/icons/icon-{icon}-180.png", "sizes": "180x180", "type": "image/png"},
+            {"src": f"/static/icons/icon-{icon}-512.png", "sizes": "512x512", "type": "image/png"},
+        ],
+    }
+    return Response(json.dumps(data, ensure_ascii=False), mimetype="application/manifest+json")
 
 
 if __name__ == "__main__":

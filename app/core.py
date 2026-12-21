@@ -13,6 +13,7 @@ MMOL = 18.0182
 DEFAULTS = {
     "unit": "mmol", "lang": "bg", "low": "70", "high": "180",
     "name": "", "dob": "", "tz": "Europe/Berlin",
+    "theme": "fresh", "pdf_style": "band", "icon": "1",
 }
 
 _lock = threading.Lock()

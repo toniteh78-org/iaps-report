@@ -73,13 +73,33 @@ assert len(gap_days) >= 2
 # settings + unit switch
 assert c.post("/ui/api/settings", json={"unit": "mgdl", "name": "Тест Тестов", "dob": "01.01.1980"}).status_code == 200
 os.makedirs("/tmp/nsout", exist_ok=True)
-for unit in ("mmol", "mgdl"):
-    c.post("/ui/api/settings", json={"unit": unit})
-    for lang in ("bg", "de", "en"):
-        r = c.get(f"/ui/report.pdf?days=30&lang={lang}")
-        assert r.status_code == 200 and r.data[:4] == b"%PDF", r.data[:200]
-        open(f"/tmp/nsout/{unit}-{lang}.pdf", "wb").write(r.data)
+for style in ("band", "editorial"):
+    c.post("/ui/api/settings", json={"pdf_style": style})
+    for unit in ("mmol", "mgdl"):
+        c.post("/ui/api/settings", json={"unit": unit})
+        for lang in ("bg", "de", "en"):
+            r = c.get(f"/ui/report.pdf?days=30&lang={lang}")
+            assert r.status_code == 200 and r.data[:4] == b"%PDF", r.data[:200]
+            open(f"/tmp/nsout/{style}-{unit}-{lang}.pdf", "wb").write(r.data)
+    r = c.get("/ui/report.pdf?days=90&lang=bg")
+    assert r.status_code == 200 and r.data[:4] == b"%PDF"
+    open(f"/tmp/nsout/{style}-90d.pdf", "wb").write(r.data)
 print("pdfs ok")
+
+# look: theme / pdf style / icon, validated and applied
+assert c.post("/ui/api/settings", json={"theme": "bogus", "icon": "9", "pdf_style": "x"}).status_code == 200
+st = c.get("/ui/api/settings").get_json()
+assert st["theme"] == "fresh" and st["icon"] == "1" and st["pdf_style"] == "editorial", st
+for th in ("night", "fresh", "editorial"):
+    c.post("/ui/api/settings", json={"theme": th, "icon": "2"})
+    html = c.get("/").get_data(as_text=True)
+    assert f'data-theme="{th}"' in html and "icon-2-180.png" in html and "__" not in html.split("<script>")[0]
+    man = c.get("/manifest.webmanifest").get_json()
+    assert man["icons"][0]["src"].endswith("icon-2-180.png")
+for n in ("1", "2", "3"):
+    assert c.get(f"/static/icons/icon-{n}-180.png").status_code == 200
+c.post("/ui/api/settings", json={"theme": "fresh", "icon": "1", "pdf_style": "band"})
+print("look ok")
 
 # Clarity-style CSV import
 csv_text = "Index,Timestamp (YYYY-MM-DDThh:mm:ss),Event Type,Event Subtype,Patient Info,Device Info,Source Device ID,Glucose Value (mg/dL)\n" \

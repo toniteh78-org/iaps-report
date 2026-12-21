@@ -72,3 +72,29 @@ T = {
         "import_done": "Imported readings", "lang_name": "English",
     },
 }
+
+
+T["bg"].update({
+    "look": "Облик", "theme": "Цветова тема", "theme_night": "Нощ", "theme_fresh": "Свежест", "theme_editorial": "Редакция",
+    "pdf_style": "Стил на PDF за лекар", "style_band": "Лента", "style_editorial": "Редакция",
+    "icon_title": "Икона", "icon_hint": "Иконата се взима при „Добавяне към началния екран“. Вече добавената не се сменя сама: махни я и я добави пак.",
+    "daily_charts": "Инсулин и въглехидрати по дни", "daily_insulin": "Инсулин (ед.)", "daily_carbs": "Въглехидрати (г)",
+    "summary": "Времето в целта е {tir}% (препоръка: над 70%). Средната глюкоза е {avg} {unit}, прогнозният HbA1c (GMI) е {gmi}%.",
+    "report_for_doctor": "Отчет за лекар",
+})
+T["de"].update({
+    "look": "Aussehen", "theme": "Farbthema", "theme_night": "Nacht", "theme_fresh": "Frisch", "theme_editorial": "Redaktion",
+    "pdf_style": "Stil des Arzt-PDFs", "style_band": "Band", "style_editorial": "Redaktion",
+    "icon_title": "Symbol", "icon_hint": "Das Symbol wird beim „Zum Home-Bildschirm“ übernommen. Ein schon hinzugefügtes ändert sich nicht: entfernen und neu hinzufügen.",
+    "daily_charts": "Insulin und Kohlenhydrate pro Tag", "daily_insulin": "Insulin (E)", "daily_carbs": "Kohlenhydrate (g)",
+    "summary": "Die Zeit im Zielbereich beträgt {tir} % (Empfehlung: über 70 %). Mittlerer Glukosewert {avg} {unit}, GMI (geschätzter HbA1c) {gmi} %.",
+    "report_for_doctor": "Bericht für den Arzt",
+})
+T["en"].update({
+    "look": "Look", "theme": "Colour theme", "theme_night": "Night", "theme_fresh": "Fresh", "theme_editorial": "Editorial",
+    "pdf_style": "Doctor PDF style", "style_band": "Band", "style_editorial": "Editorial",
+    "icon_title": "Icon", "icon_hint": "The icon is picked up when you use “Add to Home Screen”. One you already added does not change: remove it and add it again.",
+    "daily_charts": "Insulin and carbs by day", "daily_insulin": "Insulin (U)", "daily_carbs": "Carbs (g)",
+    "summary": "Time in range is {tir}% (recommended: above 70%). Mean glucose is {avg} {unit}; GMI (estimated HbA1c) is {gmi}%.",
+    "report_for_doctor": "Report for your doctor",
+})

@@ -10,7 +10,7 @@ services:
       PROXY_AUTH_WHITELIST: "/api/*"
 
   web:
-    image: ghcr.io/toniteh78-org/iaps-report:1.0.1
+    image: ghcr.io/toniteh78-org/iaps-report:1.0.2
     restart: on-failure
     user: "0:0"
     volumes:

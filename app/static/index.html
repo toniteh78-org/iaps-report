@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="bg">
+<html lang="bg" data-theme="__THEME__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,15 +7,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Отчет">
-<meta name="theme-color" content="#F5F2EC">
+<meta name="theme-color" content="__THEMECOLOR__">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/static/icon-180.png">
+<link rel="apple-touch-icon" href="/static/icons/icon-__ICON__-180.png">
 <title>iAPS отчет</title>
 <style>
-:root{--bg:#F5F2EC;--card:#fff;--line:#E8E2D6;--ink:#14282E;--mut:#4F6166;--teal:#0E7C7B;--mint:#E3F1EC;--ok:#1F9D78;--hi:#F0A34A;--vh:#E3703A;--lo:#D64545}
+:root,html[data-theme=fresh]{--bg:#EAF3F0;--card:#fff;--line:#CFE2DD;--ink:#10292B;--mut:#3F5A5C;--teal:#0F5C5A;--mint:#DDF0EA;--navbg:rgba(234,243,240,.94);--chipon-bg:#10292B;--chipon-tx:#fff;--field:#fff;--pdf-bg:#10292B;--pdf-tx:#fff;--pdf-mut:#C6DCD8;--pdf-line:#5D7C7B;--pdf-on-bg:#fff;--pdf-on-tx:#10292B;--warn-bg:#FFF4E0;--warn-line:#F3D9A8;--warn-tx:#6B4A0E;--toast-bg:#10292B;--toast-tx:#fff}
+html[data-theme=night]{--bg:#0E1F26;--card:#152C36;--line:#22414D;--ink:#EAF3F1;--mut:#9DB5B8;--teal:#3DDBB0;--mint:#1D3B47;--navbg:rgba(21,44,54,.94);--chipon-bg:#3DDBB0;--chipon-tx:#0E1F26;--field:#0E1F26;--pdf-bg:#3DDBB0;--pdf-tx:#0E1F26;--pdf-mut:#0E1F26;--pdf-line:#0E1F26;--pdf-on-bg:#0E1F26;--pdf-on-tx:#EAF3F1;--warn-bg:#3A2F14;--warn-line:#6B5520;--warn-tx:#F2D9A0;--toast-bg:#3DDBB0;--toast-tx:#0E1F26;color-scheme:dark}
+html[data-theme=editorial]{--bg:#FBFAF7;--card:#FBFAF7;--line:#CFC8B8;--ink:#14282E;--mut:#4A5F63;--teal:#0B6B67;--mint:#E3F1EC;--navbg:rgba(251,250,247,.95);--chipon-bg:#14282E;--chipon-tx:#FBFAF7;--field:#fff;--pdf-bg:transparent;--pdf-tx:#14282E;--pdf-mut:#4A5F63;--pdf-line:#14282E;--pdf-on-bg:#14282E;--pdf-on-tx:#FBFAF7;--warn-bg:#FFF4E0;--warn-line:#F3D9A8;--warn-tx:#6B4A0E;--toast-bg:#14282E;--toast-tx:#fff}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
 .serif{font-family:"Iowan Old Style","Source Serif 4",Georgia,serif;font-weight:600}
+html[data-theme=fresh] .serif{font-family:inherit;font-weight:800}
 main{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 16px calc(env(safe-area-inset-bottom) + 96px);display:flex;flex-direction:column;gap:14px}
 h1{margin:2px 0 0;font-size:30px;line-height:1.1}
 .sub{font-size:13px;font-weight:600;color:var(--mut)}
@@ -27,29 +30,51 @@ h1{margin:2px 0 0;font-size:30px;line-height:1.1}
 .u{font-size:12px;color:var(--mut);margin-top:2px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 button,.btn{font:inherit;cursor:pointer}
-.chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 16px;min-height:40px;font-size:14px;font-weight:600}
-.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:40px;font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--chipon-bg);border-color:var(--chipon-bg);color:var(--chipon-tx)}
+.pill{font-size:13px;font-weight:600;background:var(--mint);color:var(--teal);border-radius:999px;padding:6px 12px;white-space:nowrap}
 .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:13px;font-weight:500;margin-top:14px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
 .note{font-size:12.5px;color:var(--mut);line-height:1.45}
-.warn{background:#FFF4E0;border:1px solid #F3D9A8;color:#6B4A0E}
-.dark{background:var(--ink);color:#F5F2EC;border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:14px}
-.dark .note{color:#C9D5D3}
+.warn{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-tx)}
+.dark{background:var(--pdf-bg);color:var(--pdf-tx);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.dark .note{color:var(--pdf-mut)}
 .lang{display:flex;gap:8px}
-.lang a{flex:1;text-align:center;text-decoration:none;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid #5B7478;color:#F5F2EC;font-weight:600;font-size:14px}
-.lang a:first-child{background:#F5F2EC;color:var(--ink);border-color:#F5F2EC}
-nav{position:fixed;left:0;right:0;bottom:0;background:rgba(245,242,236,.94);border-top:1px solid var(--line);padding:8px 16px calc(env(safe-area-inset-bottom) + 8px);display:flex;gap:8px;justify-content:center;backdrop-filter:blur(8px)}
+.lang a{flex:1;text-align:center;text-decoration:none;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--pdf-line);color:var(--pdf-tx);font-weight:600;font-size:14px}
+.lang a:first-child{background:var(--pdf-on-bg);color:var(--pdf-on-tx);border-color:var(--pdf-on-bg)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--navbg);border-top:1px solid var(--line);padding:8px 16px calc(env(safe-area-inset-bottom) + 8px);display:flex;gap:8px;justify-content:center;backdrop-filter:blur(8px)}
 nav button{flex:1;max-width:240px;min-height:46px;border:0;border-radius:14px;background:transparent;font-weight:700;font-size:14px;color:var(--mut)}
-nav button[aria-pressed=true]{background:var(--mint);color:#0B5F5E}
+nav button[aria-pressed=true]{background:var(--mint);color:var(--teal)}
 label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:12px 0 6px}
-input,select{font:inherit;width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;color:var(--ink)}
+input,select{font:inherit;width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--field);color:var(--ink)}
 .seg{display:flex;gap:8px}.seg button{flex:1}
 .mono{font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;background:var(--bg);border-radius:10px;padding:10px 12px;margin:0}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);background:var(--toast-bg);color:var(--toast-tx);padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .bars{display:flex;align-items:flex-end;gap:4px;height:110px;margin-top:12px}
 .bars>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
 .days{display:flex;gap:4px;margin-top:6px;font-size:11px;color:var(--mut);text-align:center}.days span{flex:1;min-width:0}
+.icons{display:flex;gap:12px}
+.icons button{flex:1;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:10px;display:flex;justify-content:center}
+.icons button[aria-pressed=true]{border-color:var(--teal)}
+.icons img{width:64px;height:64px;border-radius:15px;display:block}
+html[data-theme=fresh] .hero{background:#0F5C5A;color:#fff;margin:calc(-1 * (env(safe-area-inset-top) + 22px)) -16px 0;padding:calc(env(safe-area-inset-top) + 22px) 16px 84px;border-radius:0 0 32px 32px;display:flex;flex-direction:column;gap:14px}
+html[data-theme=fresh] .hero .sub{color:#D6EFEA}
+html[data-theme=fresh] .hero .pill{background:#0A4745;color:#fff}
+html[data-theme=fresh] .hero .chip{background:#0A4745;border-color:#0A4745;color:#D6EFEA}
+html[data-theme=fresh] .hero .chip[aria-pressed=true]{background:#fff;border-color:#fff;color:#0F5C5A}
+html[data-theme=fresh] .hero + *{margin-top:-70px}
+html[data-theme=fresh] h1{font-size:27px}
+html[data-theme=editorial] .card{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:16px 0}
+html[data-theme=editorial] .card.warn{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:6px;padding:14px}
+html[data-theme=editorial] .chip{border-radius:4px;background:transparent}
+html[data-theme=editorial] .chip[aria-pressed=true]{background:var(--chipon-bg)}
+html[data-theme=editorial] .dark{border-top:2px solid var(--ink);border-radius:0;padding:16px 0}
+html[data-theme=editorial] .lang a{border-radius:4px;border-width:1.5px}
+html[data-theme=editorial] .hero{border-bottom:2px solid var(--ink);padding-bottom:14px;display:flex;flex-direction:column;gap:12px}
+html[data-theme=editorial] h1{font-size:31px}
+html[data-theme=editorial] .icons button{border-radius:8px}
+html[data-theme=night] .hero{display:flex;flex-direction:column;gap:14px}
 </style>
 </head>
 <body>
@@ -62,6 +87,18 @@ input,select{font:inherit;width:100%;min-height:46px;border:1px solid var(--line
 <script>
 var S = {tab: location.hash === '#settings' ? 'settings' : 'report', days: 14, st: null, T: {}, rep: null, info: null};
 var MMOL = 18.0182;
+var PALS = {
+  night: {ok:'#3DDBB0',hi:'#F2B84B',vh:'#F08A4B',lo:'#FF6B6B',track:'#22414D',acc:'#3DDBB0',acc2:'#3F7480',tgt:'#3DDBB0',tgtop:0.12,grid:'#22414D',mut:'#9DB5B8',dot:'#152C36',color:'#0E1F26'},
+  fresh: {ok:'#1F9D78',hi:'#F0A34A',vh:'#E3703A',lo:'#D64545',track:'#DCE8E4',acc:'#0F5C5A',acc2:'#A9D4CC',tgt:'#DDF0EA',tgtop:1,grid:'#DCE8E4',mut:'#3F5A5C',dot:'#FFFFFF',color:'#EAF3F0'},
+  editorial: {ok:'#1F9D78',hi:'#F0A34A',vh:'#E3703A',lo:'#D64545',track:'#E3DED2',acc:'#14282E',acc2:'#B6BFBF',tgt:'#E3F1EC',tgtop:1,grid:'#CFC8B8',mut:'#4A5F63',dot:'#FBFAF7',color:'#FBFAF7'}
+};
+function P() { return PALS[S.st && PALS[S.st.theme] ? S.st.theme : 'fresh']; }
+function applyLook() {
+  var th = PALS[S.st.theme] ? S.st.theme : 'fresh', ic = ['1', '2', '3'].indexOf(S.st.icon) >= 0 ? S.st.icon : '1';
+  document.documentElement.setAttribute('data-theme', th);
+  var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', PALS[th].color);
+  var l = document.querySelector('link[rel=apple-touch-icon]'); if (l) l.setAttribute('href', '/static/icons/icon-' + ic + '-180.png');
+}
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
 var $ = function (id) { return document.getElementById(id); };
 
@@ -76,6 +113,7 @@ async function load() {
   S.st = await api('/ui/api/settings');
   S.T = await api('/ui/api/strings?lang=' + S.st.lang);
   document.documentElement.lang = S.st.lang;
+  applyLook();
   $('nav-report').textContent = S.T.report;
   $('nav-settings').textContent = S.T.settings;
   if (S.tab === 'report') S.rep = await api('/ui/api/report?days=' + S.days);
@@ -93,13 +131,13 @@ function smooth(pts, close) {
 }
 
 function ring(z) {
-  var C = 2 * Math.PI * 80, parts = [[z.range, '#1F9D78'], [z.high, '#F0A34A'], [z.vhigh, '#E3703A'], [z.low, '#D64545']], at = 0, s = '';
+  var C = 2 * Math.PI * 80, pl = P(), parts = [[z.range, pl.ok], [z.high, pl.hi], [z.vhigh, pl.vh], [z.low, pl.lo]], at = 0, s = '';
   parts.forEach(function (p) {
     var len = C * p[0] / 100;
     if (len > 1) s += '<circle cx="104" cy="104" r="80" stroke="' + p[1] + '" stroke-dasharray="' + Math.max(len - 3, 0.5).toFixed(1) + ' ' + C.toFixed(1) + '" stroke-dashoffset="' + (-(at + 1.5)).toFixed(1) + '"/>';
     at += len;
   });
-  return '<svg width="208" height="208" viewBox="0 0 208 208" role="img" aria-label="' + esc(S.T.tir) + ' ' + Math.round(z.range) + '%"><g transform="rotate(-90 104 104)" fill="none" stroke-width="18"><circle cx="104" cy="104" r="80" stroke="#E8E2D6" stroke-width="18"/>' + s + '</g></svg>';
+  return '<svg width="208" height="208" viewBox="0 0 208 208" role="img" aria-label="' + esc(S.T.tir) + ' ' + Math.round(z.range) + '%"><g transform="rotate(-90 104 104)" fill="none" stroke-width="18"><circle cx="104" cy="104" r="80" stroke="' + pl.track + '" stroke-width="18"/>' + s + '</g></svg>';
 }
 
 function agpSvg(rep) {
@@ -110,25 +148,26 @@ function agpSvg(rep) {
   var X = function (h) { return 34 + 300 * h / 24; }, Y = function (v) { return 160 - 130 * (v - vmin) / (vmax - vmin); };
   var band = function (lo, hi, op) {
     var top = a.map(function (b) { return [X(b.h + 0.25), Y(b[hi])]; }), bot = a.map(function (b) { return [X(b.h + 0.25), Y(b[lo])]; }).reverse();
-    return '<path d="' + smooth(top) + 'L' + bot[0][0].toFixed(1) + ' ' + bot[0][1].toFixed(1) + smooth(bot).slice(smooth(bot).indexOf('C')) + 'Z" fill="#0E7C7B" fill-opacity="' + op + '"/>';
+    return '<path d="' + smooth(top) + 'L' + bot[0][0].toFixed(1) + ' ' + bot[0][1].toFixed(1) + smooth(bot).slice(smooth(bot).indexOf('C')) + 'Z" fill="' + P().acc + '" fill-opacity="' + op + '"/>';
   };
+  var pl = P();
   var med = smooth(a.map(function (b) { return [X(b.h + 0.25), Y(b.p50)]; }));
-  var s = '<rect x="34" y="' + Y(rep.high).toFixed(1) + '" width="300" height="' + (Y(rep.low) - Y(rep.high)).toFixed(1) + '" rx="6" fill="#E3F1EC"/>' +
-    '<line x1="34" x2="334" y1="160" y2="160" stroke="#E8E2D6"/>' +
-    '<g font-size="11" fill="#4F6166"><text x="28" y="' + (Y(rep.high) + 4).toFixed(1) + '" text-anchor="end">' + glu(rep.high) + '</text><text x="28" y="' + (Y(rep.low) + 4).toFixed(1) + '" text-anchor="end">' + glu(rep.low) + '</text>' +
+  var s = '<rect x="34" y="' + Y(rep.high).toFixed(1) + '" width="300" height="' + (Y(rep.low) - Y(rep.high)).toFixed(1) + '" rx="6" fill="' + pl.tgt + '" fill-opacity="' + pl.tgtop + '"/>' +
+    '<line x1="34" x2="334" y1="160" y2="160" stroke="' + pl.grid + '"/>' +
+    '<g font-size="11" fill="' + pl.mut + '"><text x="28" y="' + (Y(rep.high) + 4).toFixed(1) + '" text-anchor="end">' + glu(rep.high) + '</text><text x="28" y="' + (Y(rep.low) + 4).toFixed(1) + '" text-anchor="end">' + glu(rep.low) + '</text>' +
     [0, 6, 12, 18, 24].map(function (h) { return '<text x="' + X(h) + '" y="180" text-anchor="middle">' + h + '</text>'; }).join('') + '</g>' +
     band('p10', 'p90', 0.12) + band('p25', 'p75', 0.2) +
-    '<path d="' + med + '" fill="none" stroke="#0E7C7B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+    '<path d="' + med + '" fill="none" stroke="' + pl.acc + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
   return '<svg width="100%" viewBox="0 0 342 190" role="img" aria-label="' + esc(S.T.typical_day) + '">' + s + '</svg>';
 }
 
 function bars(rep) {
-  var ds = rep.daily, mx = 1;
+  var ds = rep.daily, mx = 1, pl = P();
   ds.forEach(function (d) { if (d.has_ins) mx = Math.max(mx, d.bolus + d.basal); });
   var show = ds.length > 21 ? ds.slice(-21) : ds;
   var b = show.map(function (d) {
-    if (!d.has_ins) return '<div><div style="height:4px;background:#E8E2D6;border-radius:3px"></div></div>';
-    return '<div><div style="height:' + (d.bolus / mx * 100).toFixed(0) + 'px;background:#0E7C7B;border-radius:5px 5px 2px 2px"></div><div style="height:' + (d.basal / mx * 100).toFixed(0) + 'px;background:#B9D8D3;border-radius:2px 2px 5px 5px"></div></div>';
+    if (!d.has_ins) return '<div><div style="height:4px;background:' + pl.track + ';border-radius:3px"></div></div>';
+    return '<div><div style="height:' + (d.bolus / mx * 100).toFixed(0) + 'px;background:' + pl.acc + ';border-radius:5px 5px 2px 2px"></div><div style="height:' + (d.basal / mx * 100).toFixed(0) + 'px;background:' + pl.acc2 + ';border-radius:2px 2px 5px 5px"></div></div>';
   }).join('');
   var l = show.map(function (d, i) { return '<span>' + (show.length > 16 && i % 2 ? '' : Number(d.date.slice(8))) + '</span>'; }).join('');
   return '<div class="bars">' + b + '</div><div class="days">' + l + '</div>';
@@ -140,22 +179,22 @@ function dateRange(rep) {
 }
 
 function renderReport() {
-  var T = S.T, r = S.rep, h = '';
-  h += '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><div class="sub">' + esc(T.title) + '</div><h1 class="serif">' + esc(T.last_days.replace('{n}', S.days)) + '</h1></div><div class="sub" style="background:#DDEFEA;color:#0B5F5E;border-radius:999px;padding:6px 12px;white-space:nowrap">' + dateRange(r) + '</div></div>';
-  h += '<div class="chips" role="group" aria-label="' + esc(T.period) + '">' + [7, 14, 30, 90].map(function (n) { return '<button class="chip" data-days="' + n + '" aria-pressed="' + (n === S.days) + '">' + n + ' ' + esc(T.days) + '</button>'; }).join('') + '</div>';
+  var T = S.T, r = S.rep, h = '', pl = P();
+  h += '<div class="hero"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px"><div><div class="sub">' + esc(T.title) + '</div><h1 class="serif">' + esc(T.last_days.replace('{n}', S.days)) + '</h1></div><div class="pill">' + dateRange(r) + '</div></div>';
+  h += '<div class="chips" role="group" aria-label="' + esc(T.period) + '">' + [7, 14, 30, 90].map(function (n) { return '<button class="chip" data-days="' + n + '" aria-pressed="' + (n === S.days) + '">' + n + ' ' + esc(T.days) + '</button>'; }).join('') + '</div></div>';
   if (!r.has_data) { h += '<div class="card note">' + esc(T.empty) + '</div>'; $('app').innerHTML = h; bind(); return; }
   if (r.coverage < 90) h += '<div class="card warn note"><b>' + esc(T.coverage) + ': ' + Math.round(r.coverage) + '%.</b> ' + esc(T.no_data_note) + '</div>';
   var z = r.zones;
   h += '<div class="card" style="display:flex;flex-direction:column;align-items:center"><div style="position:relative;width:208px;height:208px">' + ring(z) +
     '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><div class="serif" style="font-size:54px;line-height:1">' + Math.round(z.range) + '<span style="font-size:26px">%</span></div><div class="sub" style="margin-top:6px;text-align:center;line-height:1.3;font-size:12px">' + esc(T.tir) + '<br>' + glu(r.low) + '–' + glu(r.high) + ' ' + ulabel() + '</div></div></div>' +
-    '<div class="legend" style="width:100%"><span><i style="background:#1F9D78"></i>' + esc(T.in_range) + ' ' + Math.round(z.range) + '%</span><span><i style="background:#F0A34A"></i>' + esc(T.high) + ' ' + Math.round(z.high) + '%</span><span><i style="background:#E3703A"></i>' + esc(T.very_high) + ' ' + Math.round(z.vhigh) + '%</span><span><i style="background:#D64545"></i>' + esc(T.low) + ' ' + Math.round(z.low) + '%</span></div></div>';
+    '<div class="legend" style="width:100%"><span><i style="background:' + pl.ok + '"></i>' + esc(T.in_range) + ' ' + Math.round(z.range) + '%</span><span><i style="background:' + pl.hi + '"></i>' + esc(T.high) + ' ' + Math.round(z.high) + '%</span><span><i style="background:' + pl.vh + '"></i>' + esc(T.very_high) + ' ' + Math.round(z.vhigh) + '%</span><span><i style="background:' + pl.lo + '"></i>' + esc(T.low) + ' ' + Math.round(z.low) + '%</span></div></div>';
   h += '<div class="grid2">' +
     '<div class="card"><div class="k">' + esc(T.avg) + '</div><div class="v serif">' + glu(r.mean) + '</div><div class="u">' + ulabel() + '</div></div>' +
     '<div class="card"><div class="k">' + esc(T.gmi) + '</div><div class="v serif">' + fmt(r.gmi, 1) + '<small>%</small></div><div class="u">GMI</div></div>' +
     '<div class="card"><div class="k">' + esc(T.insulin_day) + '</div><div class="v serif">' + fmt(r.insulin_day, 1) + '<small> ' + esc(T.u_ins) + '</small></div><div class="u">' + esc(T.bolus) + ' ' + fmt(r.bolus_day, 1) + ' · ' + esc(T.basal) + ' ' + fmt(r.basal_day, 1) + '</div></div>' +
     '<div class="card"><div class="k">' + esc(T.carbs_day) + '</div><div class="v serif">' + fmt(r.carbs_day, 0) + '<small> ' + esc(T.u_carb) + '</small></div><div class="u">' + (r.cv != null ? esc(T.cv) + ' ' + Math.round(r.cv) + '%' : '') + '</div></div></div>';
   h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>' + esc(T.typical_day) + '</b><span class="u">' + esc(T.median_range) + '</span></div>' + agpSvg(r) + '</div>';
-  h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>' + esc(T.insulin_by_day) + '</b><span class="u"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#0E7C7B;margin-right:5px"></i>' + esc(T.bolus) + ' <i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:#B9D8D3;margin:0 5px 0 8px"></i>' + esc(T.basal) + '</span></div>' + bars(r) + '<div class="note" style="margin-top:10px">' + esc(T.basal_note) + '</div></div>';
+  h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>' + esc(T.insulin_by_day) + '</b><span class="u"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:' + pl.acc + ';margin-right:5px"></i>' + esc(T.bolus) + ' <i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:' + pl.acc2 + ';margin:0 5px 0 8px"></i>' + esc(T.basal) + '</span></div>' + bars(r) + '<div class="note" style="margin-top:10px">' + esc(T.basal_note) + '</div></div>';
   h += '<div class="dark"><div><div class="serif" style="font-size:22px">' + esc(T.pdf_title) + '</div><div class="note" style="margin-top:4px">' + esc(T.pdf_desc) + ' (' + ulabel() + ')</div></div><div class="lang">' +
     ['bg', 'de', 'en'].map(function (l) { return '<a href="/ui/report.pdf?days=' + S.days + '&lang=' + l + '" target="_blank" rel="noopener">' + (l === 'bg' ? 'Български' : l === 'de' ? 'Deutsch' : 'English') + '</a>'; }).join('') + '</div></div>';
   $('app').innerHTML = h; bind();
@@ -168,6 +207,9 @@ function seg(name, opts, cur) {
 function renderSettings() {
   var T = S.T, s = S.st, h = '';
   h += '<div><div class="sub">' + esc(T.settings) + '</div><h1 class="serif">iAPS ' + esc(T.report.toLowerCase()) + '</h1></div>';
+  h += '<div class="card"><b>' + esc(T.look) + '</b><label>' + esc(T.theme) + '</label>' + seg('theme', [['night', T.theme_night], ['fresh', T.theme_fresh], ['editorial', T.theme_editorial]], s.theme) +
+    '<label>' + esc(T.pdf_style) + '</label>' + seg('pdf_style', [['band', T.style_band], ['editorial', T.style_editorial]], s.pdf_style) +
+    '<label>' + esc(T.icon_title) + '</label><div class="icons" role="group">' + ['1', '2', '3'].map(function (n) { return '<button data-set="icon" data-val="' + n + '" aria-pressed="' + (s.icon === n) + '" aria-label="' + esc(T.icon_title) + ' ' + n + '"><img src="/static/icons/icon-' + n + '-180.png" alt=""></button>'; }).join('') + '</div><div class="note" style="margin-top:8px">' + esc(T.icon_hint) + '</div></div>';
   h += '<div class="card"><label style="margin-top:0">' + esc(T.unit) + '</label>' + seg('unit', [['mmol', 'mmol/L'], ['mgdl', 'mg/dL']], s.unit) +
     '<label>' + esc(T.language) + '</label>' + seg('lang', [['bg', 'Български'], ['de', 'Deutsch'], ['en', 'English']], s.lang) + '</div>';
   h += '<div class="card"><b>' + esc(T.targets) + ' (mg/dL)</b><div class="grid2"><div><label for="low">' + esc(T.low_limit) + '</label><input id="low" type="number" inputmode="numeric" value="' + s.low + '"></div><div><label for="high">' + esc(T.high_limit) + '</label><input id="high" type="number" inputmode="numeric" value="' + s.high + '"></div></div>' +

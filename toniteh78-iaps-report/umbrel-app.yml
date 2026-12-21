@@ -1,8 +1,9 @@
 manifestVersion: 1
 id: toniteh78-iaps-report
 category: automation
+icon: https://raw.githubusercontent.com/toniteh78-org/iaps-report/main/assets/icon-1.svg
 name: iAPS отчет
-version: "1.0.1"
+version: "1.0.2"
 tagline: Собствен Nightscout-съвместим сървър за отчети и PDF за лекар
 description: >-
   Приема данните от iAPS (глюкоза, инсулин, въглехидрати) и ги пази на твоя Umbrel.
@@ -19,6 +20,6 @@ path: ""
 defaultUsername: ""
 defaultPassword: ""
 releaseNotes: >-
-  Поправка: достъп до папката с данни.
+  Три цветови теми (Нощ, Свежест, Редакция), избор на стил на PDF за лекар, три икони, графики за инсулин и въглехидрати по дни в PDF.
 submitter: toniteh78
 submission: https://github.com/toniteh78-org/iaps-report
