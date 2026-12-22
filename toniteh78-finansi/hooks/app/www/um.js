@@ -41,7 +41,7 @@ html body.um2 #um2Nav{display:flex;position:fixed;left:0;top:0;height:calc(100vh
 .um2-ic>* svg{width:14px!important;height:14px!important}
 .um2-hd{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:5px 5px 1px;flex:none}
 .um2-g{display:grid;grid-template-columns:1fr 1fr;flex:none}
-@media (max-height:760px){html body #um2Nav{padding-top:4px!important;gap:1px}#um2Nav button{padding:2px 5px!important}#um2Nav .um2-ic,#um2Nav .um2-ic>*{width:21px!important;height:21px!important}#um2Nav{scrollbar-width:thin!important}}
+@media (max-height:760px){html body #um2Nav{padding-top:4px!important;gap:1px}#um2Nav button:not(.um2-add){padding:2px 5px!important}#um2Nav button.um2-add{padding:7px!important}#um2Nav .um2-ic,#um2Nav .um2-ic>*{width:21px!important;height:21px!important}#um2Nav{scrollbar-width:thin!important}}
 #um2Nav .um2-add{justify-content:center;background:linear-gradient(150deg,#a594ff,#6d4df2);color:#fff;font-size:14px;padding:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 #um2Nav .um2-add:hover{background:linear-gradient(150deg,#a594ff,#6d4df2);filter:brightness(1.1)}
 #um2Nav .um2-chev{align-self:flex-end;justify-content:center;width:30px;height:22px;background:var(--surface2);color:var(--muted);font-size:16px}
