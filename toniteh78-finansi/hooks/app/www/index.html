@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Финанси">
-<meta name="finance-version" content="2.67.1">
+<meta name="finance-version" content="2.73">
 <meta name="finance-build" content="202612212003">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E💸%3C/text%3E%3C/svg%3E">
 
@@ -2033,8 +2033,11 @@ const STORAGE_KEY = 'finance_dashboard_v16';
 const uid = () => Math.random().toString(36).slice(2, 10);
 // 🙈 скритите суми (виж „СКРИТИ СУМИ“ по-долу)
 let PRIV_SHOW = false, PRIV_MASK = false, LAST_NET = null;
-const fmtEur = n => PRIV_MASK ? '•••• €' : new Intl.NumberFormat(NUMLOC, { style:'currency', currency:'EUR', maximumFractionDigits:0 }).format(n);
-const fmtEur2 = n => PRIV_MASK ? '•••• €' : new Intl.NumberFormat(NUMLOC, { style:'currency', currency:'EUR' }).format(n);
+// 2.73: форматерите се правят веднъж — new Intl.NumberFormat при всяко число беше бавно
+const NF_CACHE = new Map();
+const numFmt = (kind, o) => { const k = NUMLOC + kind; let f = NF_CACHE.get(k); if (!f) NF_CACHE.set(k, f = new Intl.NumberFormat(NUMLOC, o)); return f; };
+const fmtEur = n => PRIV_MASK ? '•••• €' : numFmt('e0', { style:'currency', currency:'EUR', maximumFractionDigits:0 }).format(n);
+const fmtEur2 = n => PRIV_MASK ? '•••• €' : numFmt('e2', { style:'currency', currency:'EUR' }).format(n);
 // Цена за 1 бр.: при монети за стотинки (LUNC, SHIB, PEPE) показваме значещите цифри
 const fmtPrice = n => {
   const a = Math.abs(n || 0);
@@ -2640,32 +2643,15 @@ function renderWallets(s, totalCash) {
     const foreign = curOf(w) !== 'EUR', noRate = foreign && fxOf(curOf(w), s) == null;
 
     const col = walletColor(w), pct = wEur(w, s) > 0 ? Math.round(inPockets / wEur(w, s) * 100) : 0;
-    return `<div class="mtile wallet-card" style="--cc:${col}" role="button" tabindex="0" data-id="${w.id}" onclick="openWalletModal('${w.id}')">
-      <span class="st-ico" style="background:${col}">${cicoInner(w.icon)}</span>
+    return `<div class="mtile wallet-card n73-w" style="--cc:${col}" role="button" tabindex="0" data-id="${w.id}" onclick="openWalletModal('${w.id}')">
+      <span class="n69-ico" style="--c:${col}">${cicoInner(w.icon)}</span>
       <span class="ct-n">${esc(w.name)}</span>
       <b class="ct-a" style="${w.balance < 0 ? 'color:var(--red)' : ''}">${fmtCur(w.balance, curOf(w))}</b>
-      <span class="ct-s">${foreign ? (noRate ? 'няма курс' : '≈ ' + fmtEur2(wEur(w, s))) : (inPockets ? C3('свободни', 'frei', 'free') + ' ' + fmtEur(available) : C3('всичко свободно', 'alles frei', 'all free'))}</span>
-      ${inPockets ? `<span class="ct-b"><i style="width:${Math.min(100, pct)}%"></i></span>` : ''}
+      <span class="ct-s">${esc(WALLET_GROUPS[walletGroup(w)]?.label || '')}${foreign ? ' · ' + (noRate ? 'няма курс' : '≈ ' + fmtEur2(wEur(w, s))) : (inPockets ? ' · ' + C3('свободни', 'frei', 'free') + ' ' + fmtEur(available) : '')}</span>
     </div>`;
   };
 
-  el.innerHTML = Object.entries(WALLET_GROUPS).map(([g, meta]) => {
-    const list = sorted.filter(w => walletGroup(w) === g);
-    if (!list.length) return '';
-    const total = list.reduce((a, w) => a + wEur(w, s), 0);
-    const full = list.filter(w => Math.abs(w.balance) >= 0.005), empty = list.filter(w => Math.abs(w.balance) < 0.005);
-    return `
-      <details class="grp" data-k="w:${g}" ${openAttr('w:' + g)}>
-        <summary><span><span class="chev">▶</span>${meta.icon} ${meta.label}<span class="cnt">${list.length}</span></span>
-          <span class="sum" style="color:${total < 0 ? 'var(--red)' : 'var(--text)'}">${fmtEur2(total)}</span></summary>
-        <div class="mt-grid">${full.map(card).join('')}</div>
-        ${empty.length ? `
-          <details class="grp" data-k="w:${g}:0" ${openAttr('w:' + g + ':0')}>
-            <summary><span><span class="chev">▶</span>+ още ${empty.length} ${empty.length === 1 ? 'празна' : 'празни'}</span></summary>
-            <div class="mt-grid">${empty.map(card).join('')}</div>
-          </details>` : ''}
-      </details>`;
-  }).join('');
+  el.innerHTML = `<div class="n73-list">${sorted.map(card).join('')}</div>`;
 }
 
 const WALLET_GROUPS = {
@@ -2732,16 +2718,21 @@ function renderPockets(s) {
     return;
   }
 
-  // 2.50: джобовете са малки плочки по две в ред; докосване отваря действията
-  el.className = 'pk-grid';
-  el.innerHTML = pocketsSorted(s).map(p => {
-    const pct = p.target > 0 ? (p.balance / p.target * 100) : 0;
-    return `<button type="button" class="pk-tile" data-id="${p.id}" onclick="openPocketQuick('${p.id}')">
-      <span class="pk-top"><span class="pk-ic">${esc(p.icon || '💼')}</span><span class="pk-nm">${esc(p.name)}</span></span>
-      <span class="pk-amt">${fmtEur2(p.balance)}</span>
-      <span class="pk-of">${C3('от', 'von', 'of')} ${fmtEur(p.target)} · ${Math.round(pct)}%</span>
-      <span class="pk-bar"><i style="width:${Math.min(pct, 100)}%"></i></span>
-      ${pocketDeadlineBadge(p) ? `<span class="pk-dl">${pocketDeadlineBadge(p)}</span>` : ''}</button>`;
+  // 2.73: един джоб на ред — цяло име, цветна стъклена икона, лента с прогреса
+  el.className = 'n73-pks';
+  el.innerHTML = pocketsSorted(s).map((p, i) => {
+    const goal = p.target > 0, pct = goal ? p.balance / p.target * 100 : 0, col = p.color || ['#8B5CF6', '#F59E0B', '#0EA5E9', '#22C55E', '#EF4444', '#EC4899', '#14B8A6'][i % 7];
+    const n = p.deadline ? daysUntil(p.deadline) : null;
+    const st = !goal ? ['', C3('без цел', 'ohne Ziel', 'no goal')]
+      : p.balance >= p.target ? ['ok', C3('събрано', 'erreicht', 'done')]
+      : n != null && n < 0 ? ['late', C3('срокът мина', 'Frist vorbei', 'past due')]
+      : n != null && n <= 30 ? ['soon', n === 0 ? C3('срокът е днес', 'Frist heute', 'due today') : n === 1 ? C3('остава 1 ден', 'noch 1 Tag', '1 day left') : C3('остават', 'noch', '') + ' ' + n + ' ' + C3('дни', 'Tage', 'days left')]
+      : ['', C3('остават', 'fehlen', 'left') + ' ' + fmtEur(p.target - p.balance)];
+    return `<button type="button" class="pk-tile n73-pk" data-id="${p.id}" style="--c:${col}" onclick="openPocketQuick('${p.id}')">
+      <span class="n69-ico n73-ic">${esc(p.icon || '💼')}</span>
+      <span class="n73-nm"><b class="pk-nm">${esc(p.name)}</b><small class="${st[0]}">${st[1]}</small></span>
+      <span class="n73-am"><b class="pk-amt">${fmtEur2(p.balance)}</b>${goal ? `<small>${C3('от', 'von', 'of')} ${fmtEur(p.target)}</small>` : ''}</span>
+      ${goal ? `<span class="n73-br"><span class="pk-bar"><i style="width:${Math.max(0, Math.min(pct, 100))}%"></i></span><em>${Math.round(pct)} %</em></span>` : ''}</button>`;
   }).join('');
 }
 
@@ -10983,7 +10974,12 @@ function addSortButtons() {
 function attnItems(s) {
   const out = [], today = todayStr();
   try { const seenW = new Set(); contractShortfalls(s).filter(x => !seenW.has(x.w.id) && seenW.add(x.w.id)).slice(0, 3).forEach(x => out.push({ lvl: 'red', ic: '⚠️', t: `${x.w.name}: ${C3('не стигат', 'reicht nicht', 'not enough')} ${fmtEur2(ceil2(x.missing))}`, sub: `${x.c.name} · ${fmtDate(x.date)}`, go: `appNotifGo('wallet:${x.w.id}')` })); } catch (e) {}
-  try { (s.contracts || []).filter(c => c.active !== false).forEach(c => { const d = daysTo(nextDue(c)); if (d >= 0 && d <= 2 && !out.some(o => o.sub?.startsWith(c.name))) out.push({ lvl: 'amber', ic: '📅', t: `${c.name} ${d === 0 ? C3('днес', 'heute', 'today') : d === 1 ? C3('утре', 'morgen', 'tomorrow') : C3('след 2 дни', 'in 2 Tagen', 'in 2 days')}`, sub: fmtEur2(c.amount), go: `appNotifGo('contract:${c.id}')` }); }); } catch (e) {}
+  try { (s.contracts || []).filter(c => c.active !== false).forEach(c => {   // 2.73: с бутон „Платено“
+    const st = contractStatus(s, c); if (st?.st === 'paid') return;
+    const d = daysTo(nextDue(c)), late = st?.st === 'late', soon = st && daysTo(new Date(st.due + 'T12:00')) <= 2;
+    if (!late && !soon && !(d >= 0 && d <= 2)) return;
+    const when = late ? C3('не е платено', 'nicht bezahlt', 'not paid') : d === 0 ? C3('днес', 'heute', 'today') : d === 1 ? C3('утре', 'morgen', 'tomorrow') : C3('след 2 дни', 'in 2 Tagen', 'in 2 days');
+    out.push({ lvl: late ? 'red' : 'amber', ic: '📅', t: c.name, sub: `${fmtEur2(c.amount)} · ${when}`, paid: c.id, go: `appNotifGo('contract:${c.id}')` }); }); } catch {}
   try { Object.entries(s.budgets || {}).forEach(([k, b]) => { const sp = sumAmt(s.transactions.filter(t => t.type === 'expense' && t.category === k && t.date >= getPeriodStart(b.period))), p = b.amount ? sp / b.amount * 100 : 0; if (p >= 80) out.push({ lvl: p >= 100 ? 'red' : 'amber', ic: '🎯', t: `${catInfo(s, 'expense', k).label} ${Math.round(p)}%`, sub: `${fmtEur(sp)} / ${fmtEur(b.amount)}`, go: 'openBudgetsSheet()' }); }); } catch (e) {}
   try { Object.values(AREAS).forEach(A => entsOf(s, A).forEach(e => { const nd = areaNextDue(s, A, e.id); if (nd && (nd.level === 'late' || nd.level === 'soon')) out.push({ lvl: nd.level === 'late' ? 'red' : 'amber', ic: A.icon, t: `${entName(A, e)}: ${nd.r.title.replace(/^\S+\s/, '')}`, sub: remindText(nd).split(' · ')[0], go: `openArea('${A.type}')` }); })); } catch (e) {}
   try { const L = ledger(s), owed = Object.values(L).reduce((a, e) => a + (e.net > 0 ? e.net : 0), 0); if (owed > 0.5) out.push({ lvl: 'ok', ic: '🤝', t: `${C3('Дължат ти', 'Man schuldet dir', 'You are owed')} ${fmtEur2(owed)}`, sub: C3('уреди', 'ausgleichen', 'settle'), go: 'openDebtsSheet()' }); } catch (e) {}
@@ -10992,7 +10988,7 @@ function attnItems(s) {
 function renderAttn(s) {
   const el = document.getElementById('attnBox'); if (!el) return;
   const L = attnItems(s);
-  el.innerHTML = L.length ? L.map(x => `<button type="button" class="attn attn-${x.lvl}" onclick="${x.go}"><span class="attn-i">${x.ic}</span><span class="attn-t"><b>${esc(x.t)}</b><small>${esc(x.sub || '')}</small></span><span class="attn-c">›</span></button>`).join('')
+  el.innerHTML = L.length ? L.map(x => x.paid ? `<div class="attn attn-${x.lvl} n73-due"><button type="button" class="n73-go" onclick="${x.go}"><span class="attn-i">${x.ic}</span><span class="attn-t"><b>${esc(x.t)}</b><small>${esc(x.sub || '')}</small></span></button><button type="button" class="n73-paid" onclick="openPaidModal('${x.paid}')">${n57svg('check', 15)}${C3('Платено', 'Bezahlt', 'Paid')}</button></div>` : `<button type="button" class="attn attn-${x.lvl}" onclick="${x.go}"><span class="attn-i">${x.ic}</span><span class="attn-t"><b>${esc(x.t)}</b><small>${esc(x.sub || '')}</small></span><span class="attn-c">›</span></button>`).join('')
     : `<div class="attn attn-ok" style="cursor:default"><span class="attn-i">✨</span><span class="attn-t"><b>${C3('Всичко е наред', 'Alles in Ordnung', 'All good')}</b><small>${C3('няма нищо спешно', 'nichts Dringendes', 'nothing urgent')}</small></span></div>`;
 }
 let QA = { type: 'expense', cat: '', wal: '', amt: '' };
@@ -13314,15 +13310,15 @@ window.openEntPage = (type, id) => {
     <div class="n57-photo" style="${bg}">${e.photo ? '' : `<div class="n57-art">${n57svg(type === 'car' ? 'car' : 'paw', 120)}</div>`}
       <button type="button" class="n57-cam" onclick="n57EntPhoto('${type}','${id}')" aria-label="${C3('Снимка', 'Foto', 'Photo')}">${n57svg('camera', 20).replace('<svg', '<svg style="fill:none;stroke:#fff;stroke-width:2"')}</button>
       <div class="n57-cap"><b>${esc(entName(A, e))}</b><small>${e.photo ? '' : C3('Докосни камерата за твоя снимка', 'Tippe die Kamera für dein Foto', 'Tap the camera for your photo')}</small>${chips.map(c => `<span class="n57-chipw">${esc(c)}</span>`).join('')}</div></div>
-    <div class="n57-stats">${type === 'car' && perKm > 0 ? n57stat(C3('Цена/км', 'Kosten/km', 'Cost/km'), fmtEur2(perKm), C3('всичко вкл.', 'alles inkl.', 'all in')) : n57stat(C3('На месец', 'Pro Monat', 'Per month'), fmtEur(avgM), C3('средно', 'Ø', 'avg'))}
-      ${n57stat(new Date().toLocaleDateString(LOC(), { month: 'long' }), (thisM ? '−' : '') + fmtEur(thisM), '', thisM ? 'var(--red)' : '')}${n57stat(y, fmtEur(thisY), C3('общо', 'gesamt', 'total'))}</div>
+    ${thisM || thisY ? `<div class="n57-stats">${type === 'car' && perKm > 0 ? n57stat(C3('Цена/км', 'Kosten/km', 'Cost/km'), fmtEur2(perKm), C3('всичко вкл.', 'alles inkl.', 'all in')) : n57stat(C3('На месец', 'Pro Monat', 'Per month'), fmtEur(avgM), C3('средно', 'Ø', 'avg'))}
+      ${n57stat(new Date().toLocaleDateString(LOC(), { month: 'long' }), (thisM ? '−' : '') + fmtEur(thisM), '', thisM ? 'var(--red)' : '')}${n57stat(y, fmtEur(thisY), C3('общо', 'gesamt', 'total'))}</div>` : ''}
     ${n57h(C3('Предстои', 'Anstehend', 'Coming up'), '+ ' + C3('напомняне', 'Erinnerung', 'reminder'), `openRemindForm('${type}','${id}')`)}
     <div class="n57-card">${rem.length ? rem.slice(0, 6).map(x => { const c = x.level === 'late' ? '#FB7185' : x.level === 'soon' ? '#F59E0B' : '#34D399', d = x.days;
       const p = d == null ? 0 : x.r.months ? Math.max(4, Math.min(100, 100 - d / (x.r.months * 30.4) * 100)) : d <= 0 ? 100 : Math.max(8, 100 - d);
       return n57row(nsq(icoOf(x), N57PAL[(x.r.title.length) % N57PAL.length], 38), esc(x.r.title), esc(remindText(x)), nring(p, c, 46, 5, d == null ? '?' : d < 0 ? '!' : d), `openRemindForm('${type}','${id}','${x.r.id}')`); }).join('')
       : `<div style="padding:12px 0;font-size:13px;color:var(--muted)">${C3('Още няма. Добави ТО, застраховка, ваксина…', 'Noch nichts. Füge TÜV, Versicherung, Impfung … hinzu', 'Nothing yet. Add inspection, insurance, vaccine…')}</div>`}</div>
-    ${n57h(C3('Разходи по месеци', 'Kosten pro Monat', 'Cost per month'), C3('в Дневник', 'im Journal', 'in journal'), `goJournal({cat:'${A.cat}'})`)}
-    <div class="n57-card" style="padding:14px"><div class="n57-bars">${per.map(v => `<i style="height:${Math.round(v / mx * 100)}%" class="${v === mx && v > 0 ? 'hot' : ''}"></i>`).join('')}</div><div class="n57-blab">${months.map(m => `<span>${n57mon(m, true)}</span>`).join('')}</div></div>
+    ${per.some(v => v > 0) ? `${n57h(C3('Разходи по месеци', 'Kosten pro Monat', 'Cost per month'), C3('в Дневник', 'im Journal', 'in journal'), `goJournal({cat:'${A.cat}'})`)}
+    <div class="n57-card" style="padding:14px"><div class="n57-bars">${per.map(v => `<i style="height:${Math.round(v / mx * 100)}%" class="${v === mx && v > 0 ? 'hot' : ''}"></i>`).join('')}</div><div class="n57-blab">${months.map(m => `<span>${n57mon(m, true)}</span>`).join('')}</div></div>` : ''}
     <div class="n57-acts">
       <button type="button" style="background:linear-gradient(150deg,#f59e0b,#d97706)" onclick="n57EntAdd('${type}','${id}')">${n57svg('plus', 18).replace('<svg', '<svg style="fill:none;stroke:#fff;stroke-width:2.4"')}${C3('Разход', 'Ausgabe', 'Expense')}</button>
       ${type === 'car' ? `<button type="button" style="background:linear-gradient(150deg,#0ea5e9,#2563eb)" onclick="n57Odo('${id}')">${n57svg('gauge', 18).replace('<svg', '<svg style="fill:none;stroke:#fff;stroke-width:2.2"')}${C3('Километраж', 'Kilometer', 'Odometer')}</button>`
@@ -13829,6 +13825,27 @@ window.n59Parse = text => {   // „23,40 лидл с картата“ → су
   const w0 = name.split(' ')[0] || '', hit = w0 && [...s.transactions].reverse().find(x => x.type === o.type && (((x.name || '') + ' ' + (x.tags || []).join(' ')).toLowerCase().includes(w0) || catInfo(s, o.type, x.category).label.toLowerCase().includes(w0)));
   o.cat = hit?.category || 'other'; return o;
 };
+// 2.73: „В джоб“ и „Купи“ с едно докосване — последният джоб и последно купеният актив
+function n73Quick(s) {
+  const Q = (ic, a, b, l, sub, js) => `<button type="button" class="n59-pt n73-q" style="background:linear-gradient(150deg,${a},${b});box-shadow:0 18px 34px -16px ${a}" onclick="${js}"><span class="n59-pti">${n57svg(ic, 20)}</span><span><b>${l}</b><small>${sub}</small></span></button>`;
+  let id = ''; try { id = localStorage.getItem('finance_lastpk') || ''; } catch (e) {}
+  const P = pocketsSorted(s), p = P.find(x => x.id === id) || P[0];
+  const buy = [...(s.assetTxs || [])].filter(t => t.type === 'buy').sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  const as = (s.assets || []).find(a => a.id === buy?.assetId) || (s.assets || [])[0];
+  return (p ? Q('pocket', '#0EA5E9', '#0369A1', C3('В джоб', 'In den Topf', 'To a pocket'), esc(p.name), `closeSheet();openPocketActionModal('${p.id}','add')`) : '')
+    + (as ? Q('btc', '#F59E0B', '#B45309', C3('Купи', 'Kaufen', 'Buy'), esc(as.name), `closeSheet();openAssetTxModal('${as.id}')`) : '');
+}
+{
+  const _pa = window.openPocketActionModal;   // горе — другите джобове, за смяна с едно докосване
+  window.openPocketActionModal = (pocketId, action) => {
+    _pa(pocketId, action);
+    if (action !== 'add') return;
+    const P = pocketsSorted(loadState()); if (P.length < 2) return;
+    modalBody.insertAdjacentHTML('afterbegin', `<div class="n73-chips">${P.map(p => `<button type="button" class="${p.id === pocketId ? 'on' : ''}" onclick="openPocketActionModal('${p.id}','add')">${esc(p.name)}</button>`).join('')}</div>`);
+  };
+  const _spa = window.savePocketAction;
+  window.savePocketAction = (pocketId, action) => { if (action === 'add') try { localStorage.setItem('finance_lastpk', pocketId); } catch (e) {} return _spa(pocketId, action); };
+}
 window.openPlus = () => {
   const s = loadState(); try { closeModal(); } catch {}
   const fr = n59Frequent(s);
@@ -13838,7 +13855,7 @@ window.openPlus = () => {
       ${T('minus', '#F43F5E', '#BE123C', C3('Разход', 'Ausgabe', 'Expense'), lastW ? esc(lastW.name) + ' · ' + C3('последно', 'zuletzt', 'last') : '', "closeSheet();openQuickAdd('expense')")}
       ${T('plus', '#22C55E', '#047857', C3('Приход', 'Einnahme', 'Income'), C3('заплата, връщане', 'Gehalt, Erstattung', 'salary, refund'), "closeSheet();openQuickAdd('income')")}
       ${T('swap', '#A78BFA', '#6D28D9', C3('Превод', 'Umbuchung', 'Transfer'), C3('между сметки', 'zwischen Konten', 'between accounts'), 'closeSheet();openTransferModal()')}
-      ${T('camera', '#FBBF24', '#B45309', C3('Бележка', 'Beleg', 'Receipt'), C3('снимай → готово', 'Foto → fertig', 'photo → done'), 'closeSheet();n59Receipt()')}</div>
+      ${T('camera', '#FBBF24', '#B45309', C3('Бележка', 'Beleg', 'Receipt'), C3('снимай → готово', 'Foto → fertig', 'photo → done'), 'closeSheet();n59Receipt()')}${n73Quick(s)}</div>
     ${fr.length ? `<div class="n57-lbl" style="margin-top:16px!important">${C3('Един клик', 'Ein Tipp', 'One tap')}</div><div class="n59-fr">${fr.map((f, i) => { const ci = catInfo(s, 'expense', f.cat), w = s.wallets.find(x => x.id === f.wallet);
       return `<button type="button" onclick="N59FR&&n59Save(N59FR[${i}])&&closeSheet()"><span class="st-ico" style="background:${ci.color};width:32px;height:32px">${cicoInner(ci.icon)}</span><span><b>${esc(f.name)}</b><small>${fmtEur2(f.amount)}${w ? ' · ' + esc(w.name) : ''}</small></span></button>`; }).join('')}</div>` : ''}
     <div class="n59-say"><span class="n59-mic">${n57svg('mic', 22)}</span><input id="sayQ" type="text" enterkeyhint="done" autocomplete="off" placeholder="${C3('Кажи или напиши: 23,40 Лидл с картата', 'Sag oder schreib: 23,40 Lidl mit Karte', 'Say or type: 23.40 Lidl by card')}" onkeydown="if(event.key==='Enter')n59Say()"><button type="button" class="n59-keep" onclick="n59Say()">${C3('Запиши', 'Speichern', 'Save')}</button></div>
@@ -13888,6 +13905,16 @@ window.openNotifs = () => {
     const known = /Семейство|Family|Familie|Статист|Statist|Внос|Import|Импорт|Бекъп|Backup|Синхрон|Sync|Доклад|Bericht|Report|Помощ|Hilfe|Help|Подредба|Anordnung|Layout/i;
     const extra = [...E.top, ...E.money].filter(e => !known.test(e.l));
     const icoFor = l => /брокер|Broker/i.test(l) ? ['chart', '#64748B'] : /борса|Börse|exchange/i.test(l) ? ['swap', '#0EA5E9'] : /iCloud/i.test(l) ? ['sync', '#0EA5E9'] : /кат|Kateg|categ|таг/i.test(l) ? ['tag', '#64748B'] : /данъ|Steuer|tax/i.test(l) ? ['file', '#F59E0B'] : ['spark', '#6366F1'];
+    if (IN_APP && !window.FINANCE_UMBREL) {   // 2.73 (Umbrel пази своето странично меню)
+      const slots = tabSlots();
+      const main = [['money', 'wallet', '#14B8A6', C3('Пари', 'Geld', 'Money')], ['stats', 'pie', '#EC4899', C3('Анализ', 'Analyse', 'Analysis')], ['invest', 'chart', '#8B5CF6', C3('Портфолио', 'Portfolio', 'Portfolio')], ['journal', 'journal', '#3B82F6', C3('Дневник', 'Journal', 'Journal')]]
+        .filter(([k]) => !slots.includes(k)).map(([k, ic, col, l]) => T(ic, col, l, `closeDrawer();goView('${k}')`));
+      return (main.length ? G(C3('Раздели', 'Bereiche', 'Sections'), main) : '')
+        + G(C3('Имоти и хора', 'Besitz und Menschen', 'Things and people'), [T('car', '#0EA5E9', C3('Коли', 'Autos', 'Cars'), "closeDrawer();openArea('car')"), T('paw', '#F97316', C3('Любимци', 'Haustiere', 'Pets'), "closeDrawer();openArea('pet')"), T('users', '#D946EF', C3('Семейство', 'Familie', 'Family'), 'closeDrawer();openFamily()')])
+        + G(C3('Още', 'Mehr', 'More'), [T('search', '#6366F1', C3('Търсене', 'Suche', 'Search'), 'closeDrawer();openSearch()'), T('report', '#EF4444', C3('Отчет', 'Bericht', 'Report'), 'closeDrawer();openExport()'), T('btc', '#F59E0B', C3('Биткойн', 'Bitcoin', 'Bitcoin'), "closeDrawer();goView('bitcoin')"), T('star', '#EAB308', C3('Желания', 'Wünsche', 'Wishes'), "closeDrawer();goTo('bitcoin','sec-wishlist')"), T('hour', '#14B8A6', C3('Месеци', 'Monate', 'Months'), 'closeDrawer();openRunway()'),
+          ...extra.filter(e => !/Пътувания|Reisen|Trips/i.test(e.l)).map(e => { const [i, c] = icoFor(e.l); return T(i, c, esc(e.l.replace(N59_EMO_G, '')), e.js); })])
+        + `<div class="dr-bot">${[['gear', C3('Настройки', 'Einstellungen', 'Settings'), 'closeDrawer();openSettings()'], ['import', C3('Внос', 'Import', 'Import'), 'closeDrawer();openImportList()'], ['db', C3('Копия', 'Sicherungen', 'Backups'), 'closeDrawer();openCopies()'], ['help', C3('Помощ', 'Hilfe', 'Help'), 'closeDrawer();openHelp()'], ['report', C3('Доклад', 'Bericht', 'Report'), 'closeDrawer();openReport()']].map(([i, l, js]) => `<button class="dr-item dr-mini" onclick="${js}">${nsq(i, ({ gear: '#64748B', import: '#0EA5E9', db: '#22C55E', help: '#6366F1', report: '#EF4444' })[i] || '#6D4DF2', 28, 9)}<span>${l}</span></button>`).join('')}</div>`;
+    }
     return G(C3('Пари', 'Geld', 'Money'), [T('wallet', '#14B8A6', C3('Сметки', 'Konten', 'Accounts'), "closeDrawer();goTo('money','sec-wallets')"), T('target', '#22C55E', C3('Бюджети', 'Budgets', 'Budgets'), 'closeDrawer();openBudgetsSheet()'), T('receipt', '#0EA5E9', C3('Договори', 'Verträge', 'Contracts'), "closeDrawer();goTo('money','sec-contracts')"), T('pig', '#F59E0B', C3('Джобове', 'Töpfe', 'Pots'), "closeDrawer();goTo('money','sec-pockets')")])
       + G(C3('Анализ', 'Analyse', 'Analysis'), [T('pie', '#EC4899', C3('Анализ', 'Analyse', 'Analysis'), "closeDrawer();goView('stats')"), T('journal', '#3B82F6', C3('Дневник', 'Journal', 'Journal'), "closeDrawer();goView('journal')"), T('search', '#6366F1', C3('Търсене', 'Suche', 'Search'), 'closeDrawer();openSearch()'), T('report', '#EF4444', C3('Отчет', 'Bericht', 'Report'), 'closeDrawer();openExport()')])
       + G(C3('Имоти и хора', 'Besitz und Menschen', 'Things and people'), [T('car', '#0EA5E9', C3('Коли', 'Autos', 'Cars'), "closeDrawer();openArea('car')"), T('paw', '#F97316', C3('Любимци', 'Haustiere', 'Pets'), "closeDrawer();openArea('pet')"), T('users', '#D946EF', C3('Семейство', 'Familie', 'Family'), 'closeDrawer();openFamily()'), T('swap', '#22C55E', C3('Дългове', 'Schulden', 'Debts'), 'closeDrawer();openDebts()')])
@@ -14114,27 +14141,23 @@ window.n59SettleCard = o => {
       modalBody.insertAdjacentHTML('afterbegin', `<div class="n57-stats two" style="margin-bottom:12px"><div class="n57-stat" style="background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.35)"><small style="color:#a7f3d0">${C3('ДЪЛЖАТ ТИ', 'MAN SCHULDET DIR', 'OWED TO YOU')}</small><b style="font-size:26px;color:var(--green)">+${fmtEur(got)}</b></div><div class="n57-stat" style="background:rgba(244,63,94,.12);border-color:rgba(244,63,94,.35)"><small style="color:#fda4af">${C3('ДЪЛЖИШ', 'DU SCHULDEST', 'YOU OWE')}</small><b style="font-size:26px;color:var(--red)">−${fmtEur(owe)}</b></div></div>`);
     } catch (e) { console.error(e); }
   };
+  // 2.73: „Внос“ без аргумент отваря избор (преди: „undefined“); с място — сделките оттам
   const _oil = window.openImportList;
-  window.openImportList = () => {
-    _oil();
-    try {
-      const btn = re => [...modalBody.querySelectorAll('button, .set-item')].find(b => re.test(b.textContent));
-      N59IMP = [];
-      const C = (ic, col, t, sub, re) => { const b = btn(re); return b ? `<button type="button" class="n59-ic" onclick="N59IMP[${N59IMP.push(b) - 1}]?.click()">${nsq(ic, col, 44)}<span><b>${t}</b><small>${sub}</small></span>${n57svg('chev', 16)}</button>` : ''; };
-      const top = [C('bank', '#0EA5E9', C3('Банка', 'Bank', 'Bank'), C3('само четене', 'nur lesen', 'read only'), /банк|bank/i), C('file', '#22C55E', C3('Файл от банката', 'Datei der Bank', 'Bank file'), 'CSV, Excel', /csv|excel/i), C('camera', '#F97316', C3('Снимка на бележка', 'Foto vom Beleg', 'Receipt photo'), C3('чете сума и магазин', 'liest Betrag und Geschäft', 'reads amount and shop'), /бележ|beleg|receipt/i), C('btc', '#F59E0B', C3('Брокер и крипто', 'Broker und Krypto', 'Broker and crypto'), C3('ключ само за четене', 'nur-lese Schlüssel', 'read-only key'), /брокер|broker/i)].filter(Boolean);
-      if (top.length) modalBody.insertAdjacentHTML('afterbegin', `<div class="n59-ics">${top.join('')}</div><div class="n57-lbl" style="margin-top:14px!important">${C3('Още', 'Mehr', 'More')}</div>`);
-    } catch (e) { console.error(e); }
+  window.openImportList = (place, f) => {
+    if (place) return _oil(place, f);
+    const C = (ic, col, t, sub, js) => `<button type="button" class="n59-ic" onclick="${js}">${nsq(ic, col, 44)}<span><b>${t}</b><small>${sub}</small></span>${n57svg('chev', 16)}</button>`;
+    openModal(C3('Внос', 'Import', 'Import'), `<div class="n59-ics">${[
+      C('file', '#22C55E', C3('Файл от банката', 'Datei der Bank', 'Bank file'), 'CSV', 'closeModal();pickCsvFile()'),
+      C('db', '#0EA5E9', C3('Excel или копие', 'Excel oder Sicherung', 'Excel or backup'), '.xlsx · .json', "closeModal();document.getElementById('importFile').click()"),
+      C('camera', '#F97316', C3('Снимка на бележка', 'Foto vom Beleg', 'Receipt photo'), C3('чете сума и магазин', 'liest Betrag und Geschäft', 'reads amount and shop'), 'closeModal();n59Receipt()'),
+      ...(BROKERS_LOCAL ? [C('btc', '#F59E0B', C3('Брокер и крипто', 'Broker und Krypto', 'Broker and crypto'), C3('ключ само за четене', 'nur-lese Schlüssel', 'read-only key'), 'closeModal();openBrokers()')] : []),
+      ...(loadState().assetTxs?.some(t => t.src === 'csv') ? [C('report', '#8B5CF6', C3('Внесено досега', 'Bisher importiert', 'Imported so far'), C3('по място', 'nach Ort', 'by place'), 'closeModal();importTradesCsv()')] : [])].join('')}</div>`);
   };
   const _sc = window.saveContract;   // поскъпване: пазим старата цена
   window.saveContract = id => {
     const before = id ? (loadState().contracts || []).find(x => x.id === id)?.amount : null;
     _sc(id);
     try { if (before == null) return; const s = loadState(), c = (s.contracts || []).find(x => x.id === id); if (c && c.amount !== before) { c.priceHist = [...(c.priceHist || []), { date: todayStr(), from: before, to: c.amount }].slice(-24); saveState(s); render(); } } catch {}
-  };
-  const _rp = renderPockets;
-  renderPockets = function (s) {
-    _rp(s);
-    try { document.querySelectorAll('.pk-tile[data-id]').forEach(t => { const p = s.pockets.find(x => x.id === t.dataset.id); if (!p || !(p.target > 0) || t.querySelector('.n57-ring')) return; const pc = p.balance / p.target * 100; t.style.position = 'relative'; t.insertAdjacentHTML('beforeend', `<span style="position:absolute;top:10px;right:10px">${nring(pc, pc >= 100 ? '#34D399' : (p.color || '#0EA5E9'), 46, 6, Math.round(pc) + '%')}</span>`); }); } catch {}
   };
 }
 let N59IMP = [];
@@ -16800,29 +16823,6 @@ function n66TxMarks() {
 }
 
 // ---------- Джобове: обща карта за всички цели ----------
-function n66PocketsCard() {
-  const el = document.getElementById('pocketsList'); if (!el) return;
-  document.getElementById('n66Pk')?.remove();
-  const s = loadState(), P = s.pockets || []; if (!P.length) return;
-  const G = P.filter(p => p.target > 0), free = P.filter(p => !(p.target > 0)).reduce((a, p) => a + (p.balance || 0), 0);
-  const goal = G.reduce((a, p) => a + p.target, 0), saved = G.reduce((a, p) => a + Math.min(p.balance || 0, p.target), 0), all = P.reduce((a, p) => a + (p.balance || 0), 0);
-  const pct = goal ? saved / goal * 100 : 0, col = p => p.color || '#0EA5E9';
-  let done = null;
-  try {
-    const left = G.filter(p => p.balance < p.target);
-    if (left.length && left.every(p => pocketPace(p).pace > 0)) { const m = Math.max(...left.map(p => (p.target - p.balance) / pocketPace(p).pace)); const d = new Date(); d.setDate(d.getDate() + Math.ceil(m * 30.44)); done = d.toLocaleDateString(LOC(), { month: 'long', year: 'numeric' }); }
-    else if (!left.length && G.length) done = C3('всичко е събрано', 'alles gespart', 'all saved');
-  } catch (e) {}
-  const M = v => PRIV_MASK ? '•••• €' : fmtEur2(v);
-  const card = document.createElement('div'); card.id = 'n66Pk'; card.className = 'n66-pk';
-  card.innerHTML = G.length ? `<div class="n66-pkt">${nring(Math.max(2, pct), '#34D399', 118, 11, `<b style="font-size:24px">${Math.round(pct)} %</b><small style="font-size:10.5px;color:var(--muted)">${C3('от целите', 'der Ziele', 'of goals')}</small>`)}
-      <div><small>${C3('СЪБРАНИ', 'GESPART', 'SAVED')}</small><b>${M(saved)}</b><em>${C3('от', 'von', 'of')} ${M(goal)}</em><span class="n65-pill" style="--pc:#FBBF24">${C3('Остават', 'Fehlen', 'Left')} ${M(Math.max(0, goal - saved))}</span></div></div>
-    <div class="n66-pkbar">${G.map(p => `<i style="flex:${p.target};--c:${col(p)}"><b style="width:${Math.min(100, (p.balance || 0) / p.target * 100)}%"></b></i>`).join('')}</div>
-    <div class="n66-pkleg">${G.map(p => `<span><i style="--c:${col(p)}"></i>${esc(p.name)} <em>${Math.round(Math.min(100, (p.balance || 0) / p.target * 100))} %</em></span>`).join('')}</div>
-    <div class="n66-pkr">${done ? `<div><span>${C3('Готово около', 'Fertig etwa', 'Done around')}</span><b>${done}</b></div>` : ''}${free > 0 ? `<div><span>${C3('Без цел', 'Ohne Ziel', 'No goal')}</span><b>${M(free)}</b></div>` : ''}<div><span>${C3('Всичко в джобове', 'Alles in Töpfen', 'All in pockets')}</span><b>${M(all)}</b></div></div>`
-    : `<div class="n66-pkr" style="margin:0;border:0;padding:0"><div><span>${C3('Всичко в джобове', 'Alles in Töpfen', 'All in pockets')}</span><b>${M(all)}</b></div><div><span>${C3('Сложи цел на джоб, за да виждаш колко остава.', 'Setze ein Ziel, um zu sehen, was fehlt.', 'Set a goal on a pocket to see what is left.')}</span></div></div>`;
-  el.parentNode.insertBefore(card, el);
-}
 
 // ---------- желание: графика ----------
 function n66WishChart(pts, mn, mx) {
@@ -16846,9 +16846,7 @@ window.n66WishTable = id => {
 // ---------- след всяко рисуване ----------
 {
   const _r = render;
-  render = function () { const x = _r.apply(this, arguments); try { n66TripsSection(); n66HomeBanner(); n66PocketsCard(); n66TxMarks(); } catch (e) { console.error(e); } return x; };
-  const _rp = renderPockets;
-  renderPockets = function () { const x = _rp.apply(this, arguments); try { n66PocketsCard(); } catch (e) { console.error(e); } return x; };
+  render = function () { const x = _r.apply(this, arguments); try { n66TripsSection(); n66HomeBanner(); n66TxMarks(); } catch (e) { console.error(e); } return x; };
 }
 // меню: „Пътувания“
 {
@@ -16856,7 +16854,7 @@ window.n66WishTable = id => {
   drEntries = function () { const r = _de.apply(this, arguments); try { (r.top || (r.top = [])).push({ g: 'top', ic: '✈️', l: C3('Пътувания', 'Reisen', 'Trips'), js: "closeDrawer();n66GoTrips()", kw: 'trip reise отпуск ваканция пътуване почивка' }); } catch (e) {} return r; };
 }
 window.n66GoTrips = () => { try { goView('money'); } catch {} setTimeout(() => document.getElementById('sec-trips')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 320); };
-try { n66TripsSection(); n66HomeBanner(); n66PocketsCard(); } catch (e) {}
+try { n66TripsSection(); n66HomeBanner(); } catch (e) {}
 
 try { NEWS.unshift({ id: '2026-12-21h', items: {
   bg: ['Пътувания: докато трае, записите влизат сами; може и минало — намирам записите от дните, ти отметваш', 'Страница на пътуването: общо, на ден, по отделно, колата (км и €/км), по дни, кой колко плати', 'Колата: Винетка и Пътна такса са отделно; „От тях в пътувания“', 'Джобове: обща карта — колко си събрал от всички цели и колко остава', 'Желание: графика на цената в sats, плочки и „Мога ли да си го позволя“', 'Часовник: сумата горе е бутонът „Напред“, цифрите са по-големи'],
@@ -17222,6 +17220,197 @@ window.n70Move = id => { closeModal(); openAssetTxModal(id); setTimeout(() => { 
 }
 // първото рисуване е минало преди този скрипт — плочките да са там веднага
 try { n69Portfolio(); } catch (e) { console.error(e); }
+</script>
+<style>
+/* 2.73: джобове — по един на ред */
+.n73-pks{display:flex;flex-direction:column;gap:8px}
+.n73-pk{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:9px;align-items:center;width:100%;text-align:left;padding:13px!important;border-radius:20px;cursor:pointer;font-family:inherit;color:var(--text);background:linear-gradient(150deg,color-mix(in srgb,var(--c) 16%,transparent),color-mix(in srgb,var(--text) 3%,transparent) 65%)!important;border:1px solid color-mix(in srgb,var(--c) 40%,transparent)!important}
+.n73-ic .n59-i{width:22px;height:22px}
+.n73-nm{min-width:0}.n73-nm b{display:block;font-size:15px;font-weight:800;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.n73-nm small,.n73-am small{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:2px}
+.n73-nm small.late{color:var(--red)}.n73-nm small.soon{color:#FBBF24}.n73-nm small.ok{color:var(--green)}
+.n73-am{text-align:right}.n73-am b{display:block;font-size:17px;font-weight:800;white-space:nowrap;margin:0}
+.n73-br{grid-column:1/-1;display:flex;align-items:center;gap:9px}.n73-br .pk-bar{flex:1;height:7px;margin:0;border-radius:7px;overflow:hidden;background:rgba(0,0,0,.35)}.n73-br .pk-bar i{display:block;height:100%;background:var(--c);border-radius:7px}.n73-br em{font-style:normal;font-size:11.5px;font-weight:800;min-width:38px;text-align:right}
+/* 2.73: „Пари“ — плочки; отворената плочка показва само себе си */
+#sec-mhub,.n73-head{display:none}
+/* 2.73: без повторения — един списък в „Помощ“, една решетка с категории */
+#helpQ:placeholder-shown~#helpList>.set-list:first-child{display:none}
+#helpQ:not(:placeholder-shown)~.n60-hg{display:none}
+#modalBody .field:has(>.n60-cg)>select,#modalBody .field:has(>.n60-cg)>.csh-grid{display:none!important}
+.modal-actions .btn-primary[onclick^="openAssetModal("]{display:none!important}
+.n73-q .n59-pti{position:static!important;flex:none;margin:0!important}
+.n59-ics .n59-ic>.n57-sq{width:44px!important;height:44px!important;flex:none}
+.n59-pg>.n73-q{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px;min-height:0!important;height:auto!important;padding:12px!important}
+.n73-q>span:last-child{min-width:0;text-align:left}.n73-q b,.n73-q small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n73-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.n73-chips button{border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:12px;padding:8px 11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.n73-chips button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 35%,transparent)}
+.attn.n73-due{display:flex;align-items:center;gap:8px}.n73-go{display:flex;align-items:center;gap:10px;flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
+.n73-paid{display:inline-flex;align-items:center;gap:5px;flex:none;border:0;border-radius:13px;padding:9px 12px;color:#fff;font:inherit;font-weight:800;font-size:13px;cursor:pointer;background:linear-gradient(180deg,#4ade80,#16a34a 60%,#15803d);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5)}
+.n73-paid svg{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+body.in-app:not(.um-wide):not(.um2)[data-tab="money"]:not([data-msec]) section[data-tab="money"]:not(#sec-mhub){display:none!important}
+body.in-app:not(.um-wide):not(.um2)[data-tab="money"]:not([data-msec]) #sec-mhub{display:block;background:none;border:0;box-shadow:none;padding:0;backdrop-filter:none}
+body.in-app:not(.um-wide):not(.um2)[data-tab="money"][data-msec] section[data-tab="money"]:not(.n73-on){display:none!important}
+body.in-app[data-tab="money"][data-msec] section.n73-on:not(.sec-hidden){display:block!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;backdrop-filter:none!important}
+body.in-app[data-tab="money"][data-msec] section.n73-on>.n73-head{display:flex}
+body.in-app[data-tab="money"][data-msec] section.n73-on .section-head h2,body.in-app[data-tab="money"][data-msec] section.n73-on .n66-sh>h2,body.in-app[data-tab="money"][data-msec] section.n73-on .n66-sh>.n57-sq,body.in-app[data-tab="money"][data-msec] section.n73-on .help-btn,body.in-app[data-tab="money"][data-msec] section.n73-on .mini-gear,body.in-app[data-tab="money"][data-msec] section.n73-on .mini-toggle,body.in-app[data-tab="money"][data-msec] #sec-pockets.n73-on>#pocketsList~*{display:none!important}
+body.in-app[data-tab="money"][data-msec] #sec-pockets.n73-on>div[style*="font-size:11px"]{display:none}
+body.in-app[data-tab="money"][data-msec] section.n73-on:not(.sec-hidden){display:flex!important;flex-direction:column}
+body.in-app[data-tab="money"][data-msec] section.n73-on>.sec-actions{order:5;margin:10px 0 0;display:grid!important}
+body.in-app[data-tab="money"][data-msec] section.n73-on>.sec-actions button{min-height:46px;font-size:13.5px;border-radius:16px}
+body.in-app[data-tab="money"][data-msec] section.n73-on>.section-head{order:5;justify-content:stretch;margin:10px 0 0}
+body.in-app[data-tab="money"][data-msec] section.n73-on>.section-head .btn-add{width:100%;justify-content:center;min-height:46px}
+body.in-app[data-tab="money"][data-msec] section.n73-on>[class*="mini-"],body.in-app[data-tab="money"][data-msec] section.n73-on [class^="mini-k"],body.in-app[data-tab="money"][data-msec] section.n73-on .mini-line{display:none!important}
+.n69-ico>svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.n73-x>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.n73-head{align-items:center;gap:13px;padding:16px;border-radius:24px;margin-bottom:10px;background:var(--surface);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.n73-head .n69-ico{width:52px;height:52px;border-radius:17px}.n73-head>div{flex:1;min-width:0}.n73-head b{display:block;font-size:15px}.n73-head strong{display:block;font-size:26px;letter-spacing:-.02em;line-height:1.15}.n73-head small{display:block;font-size:12px;color:var(--muted)}
+.n73-x{width:44px;height:44px;border-radius:50%;border:1px solid color-mix(in srgb,var(--text) 12%,transparent);background:color-mix(in srgb,var(--text) 8%,transparent);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.n73-total{text-align:center;padding:18px;border-radius:26px;background:var(--surface);border:1px solid var(--border);margin-bottom:12px}.n73-total small{display:block;font-size:12.5px;color:var(--muted)}.n73-total b{display:block;font-size:36px;font-weight:800;letter-spacing:-.03em;margin:4px 0}
+.n73-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.n73-grid .wide{grid-column:1/-1}
+.n73-t{display:flex;min-width:0;flex-direction:column;align-items:flex-start;gap:5px;padding:14px;border-radius:22px;color:var(--text);font-family:inherit;text-align:left;cursor:pointer;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 14%,transparent),color-mix(in srgb,var(--text) 4%,transparent) 60%);border:1px solid color-mix(in srgb,var(--text) 12%,transparent)}
+.n73-t>b{font-size:14px;margin-top:6px}.n73-t>strong{font-size:20px;letter-spacing:-.02em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.n73-t>small{font-size:11.5px;color:var(--muted)}
+.n73-list{display:flex;flex-direction:column;gap:8px}
+.wallet-card.n73-w{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:13px!important;border-radius:20px;text-align:left;background:linear-gradient(150deg,color-mix(in srgb,var(--cc) 18%,transparent),color-mix(in srgb,var(--text) 3%,transparent) 65%)!important;border:1px solid color-mix(in srgb,var(--cc) 40%,transparent)!important;min-height:0!important}
+.n73-w .n69-ico{grid-row:span 2;--c:var(--cc)}.n73-w .ct-n{grid-column:2;grid-row:1;margin:0;font-weight:800;font-size:15px;white-space:normal}.n73-w .ct-s{grid-column:2;grid-row:2;margin:0;font-size:12px}.n73-w .ct-a{grid-column:3;grid-row:1/span 2;margin:0;font-size:17px;white-space:nowrap}
+</style>
+<script>
+// ---------- 2.73: екран „Пари“ ----------
+N57I.pocket = 'M5 5h14v6a7 7 0 0 1-14 0zM9 10.5h6';
+const N73_SEC = { wallets: 'sec-wallets', pockets: 'sec-pockets', contracts: 'sec-contracts', budgets: 'sec-budgets', trips: 'sec-trips' };
+function n73Data(s) {
+  const M = v => PRIV_MASK ? '•••• €' : fmtEur(v);
+  const acc = s.wallets.reduce((a, w) => a + wEur(w, s), 0);
+  const P = s.pockets || [], pk = P.reduce((a, p) => a + (p.balance || 0), 0), G = P.filter(p => p.target > 0);
+  const goal = G.reduce((a, p) => a + p.target, 0), saved = G.reduce((a, p) => a + Math.min(p.balance || 0, p.target), 0);
+  const C = (s.contracts || []).filter(c => c.active !== false), ct = C.reduce((a, c) => a + monthlyOf(c) * myPctOf(c), 0);
+  const B = Object.entries(s.budgets || {}), free = B.reduce((a, [k, b]) => a + (b.amount - sumAmt(s.transactions.filter(t => t.type === 'expense' && t.category === k && t.date >= getPeriodStart(b.period)))), 0);
+  const T = typeof tripsOf === 'function' ? tripsOf(s) : [], tr = T.find(t => tripOn(t)) || T.find(t => t.from > todayStr());
+  return {
+    acc,
+    wallets: ['wallet', '#14B8A6', C3('Сметки', 'Konten', 'Accounts'), M(acc), C3('банки и кеш', 'Bank und Bargeld', 'bank and cash')],
+    pockets: ['pocket', '#8B5CF6', C3('Джобове', 'Töpfe', 'Pockets'), M(pk), goal ? Math.round(saved / goal * 100) + ' % ' + C3('от целите', 'der Ziele', 'of goals') : C3('пари настрана', 'Geld beiseite', 'money set aside')],
+    contracts: ['file', '#0EA5E9', C3('Договори', 'Verträge', 'Contracts'), M(ct), C3('на месец', 'pro Monat', 'per month')],
+    budgets: ['target', '#84CC16', C3('Бюджети', 'Budgets', 'Budgets'), B.length ? M(Math.abs(free)) : C3('Нов бюджет', 'Neues Budget', 'New budget'), !B.length ? C3('колко да харчиш', 'wie viel ausgeben', 'how much to spend') : free < 0 ? C3('над бюджета', 'über dem Budget', 'over budget') : C3('свободни', 'frei', 'free')],
+    trips: ['✈️', '#F59E0B', C3('Пътувания', 'Reisen', 'Trips'), tr ? tr.name : T.length ? String(T.length) : C3('Ново пътуване', 'Neue Reise', 'New trip'), tr ? (tripOn(tr) ? C3('сега', 'jetzt', 'now') : fmtDate(tr.from)) : T.length ? C3('пътувания', 'Reisen', 'trips') : C3('записите се отбелязват сами', 'Einträge werden zugeordnet', 'entries are tagged for you')],
+  };
+}
+const n73Ico = (ic, col) => `<span class="n69-ico" style="--c:${col}">${N57I[ic] ? n57svg(ic, 24) : cicoInner(ic)}</span>`;
+function n73Money() {
+  const first = document.getElementById('sec-wallets'); if (!first) return;
+  const s = loadState(), D = n73Data(s), hid = new Set(s.hiddenSecs || []);
+  let hub = document.getElementById('sec-mhub');
+  if (!hub) { hub = document.createElement('section'); hub.id = 'sec-mhub'; hub.dataset.tab = 'money'; first.before(hub); }
+  let debt = '';
+  try { const L = Object.values(ledger(s)), got = L.reduce((a, e) => a + Math.max(0, e.net), 0), owe = L.reduce((a, e) => a + Math.max(0, -e.net), 0);
+    debt = got > 0.5 ? C3('дължат ти', 'man schuldet dir', 'owed to you') + ' ' + fmtEur(got) : owe > 0.5 ? C3('дължиш', 'du schuldest', 'you owe') + ' ' + fmtEur(owe) : C3('кой на кого колко', 'wer wem wie viel', 'who owes whom'); } catch (e) {}
+  const tile = (k, wide) => { const [ic, col, name, v, sub] = D[k]; return hid.has(N73_SEC[k]) ? '' : `<button type="button" class="n73-t${wide ? ' wide' : ''}" style="--c:${col}" data-msec="${k}" onclick="n73Open('${k}')">${n73Ico(ic, col)}<b>${esc(name)}</b><strong>${esc(v)}</strong><small>${esc(sub)}</small></button>`; };
+  const n = s.wallets.length;
+  const html = `<div class="n73-total"><small>${C3('Парите ми', 'Mein Geld', 'My money')}</small><b>${PRIV_MASK ? '•••• €' : fmtEur2(D.acc)}</b><small>${n === 1 ? C3('в 1 сметка', 'auf 1 Konto', 'in 1 account') : C3('в', 'auf', 'in') + ' ' + n + ' ' + C3('сметки', 'Konten', 'accounts')}</small></div>
+    <div class="n73-grid">${tile('wallets')}${tile('pockets')}${tile('contracts')}${tile('budgets')}${tile('trips', true)}
+    <button type="button" class="n73-t wide" style="--c:#22C55E" data-msec="debts" onclick="openDebts()">${n73Ico('swap', '#22C55E')}<b>${C3('Дългове', 'Schulden', 'Debts')}</b><small>${esc(debt)}</small></button></div>`;
+  if (hub.dataset.h !== html) { hub.dataset.h = html; hub.innerHTML = html; }
+  n73Head(D);
+}
+function n73Head(D) {
+  let k = document.body.dataset.msec;
+  if (k && (loadState().hiddenSecs || []).includes(N73_SEC[k])) { delete document.body.dataset.msec; k = ''; }   // скрита карта → обратно към плочките
+  for (const [key, id] of Object.entries(N73_SEC)) {
+    const sec = document.getElementById(id); if (!sec) continue;
+    sec.classList.toggle('n73-on', key === k);
+    let h = sec.querySelector(':scope>.n73-head');
+    if (key !== k) { h?.remove(); continue; }
+    sec.classList.remove('collapsed', 'mini');
+    if (!h) { h = document.createElement('div'); h.className = 'n73-head'; sec.prepend(h); }
+    const [ic, col, name, v, sub] = (D || n73Data(loadState()))[key];
+    h.style.setProperty('--c', col);
+    h.innerHTML = `${n73Ico(ic, col)}<div><b>${esc(name)}</b><strong>${esc(v)}</strong><small>${esc(sub)}</small></div><button type="button" class="n73-x" aria-label="${C3('Затвори', 'Schließen', 'Close')}" onclick="n73Open('')">${n57svg('x', 20)}</button>`;
+  }
+}
+window.n73Open = k => {
+  if (k) document.body.dataset.msec = k; else delete document.body.dataset.msec;
+  n73Money();
+  window.scrollTo(0, 0);
+  try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+};
+{
+  const _r = render;
+  render = function () { const x = _r.apply(this, arguments); try { n73Money(); } catch (e) { console.error(e); } return x; };
+  const _st = window.appShowTab;   // „Пари“ отдолу винаги отваря плочките
+  window.appShowTab = function (tab) { delete document.body.dataset.msec; const x = _st.apply(this, arguments); if (tab === 'money') n73Money(); return x; };
+  const _gt = goTo;
+  goTo = function (tab, sectionId) {
+    const x = _gt.apply(this, arguments);
+    const k = Object.keys(N73_SEC).find(k => N73_SEC[k] === sectionId);
+    if (k && document.body.dataset.tab === 'money') n73Open(k);
+    return x;
+  };
+  window.n66GoTrips = () => { goView('money'); n73Open('trips'); };
+}
+try { n73Money(); } catch (e) { console.error(e); }
+try { NEWS.unshift({ id: '2026-12-22a', items: {
+  bg: ['„Пари“ е на плочки: отваряш една и виждаш само нея; Дълговете са там', 'Джобове: по един на ред, цели имена, без кръгчета', '„В джоб“ и „Купи“ в бутона +, „Платено“ направо на Начало', 'По-чисто меню, без повторения, по-бързо прерисуване'],
+  de: ['„Geld“ als Kacheln: eine öffnen, nur sie sehen; Schulden sind dort', 'Töpfe: einer pro Zeile, volle Namen, ohne Ringe', '„In den Topf“ und „Kaufen“ im Plus-Knopf, „Bezahlt“ direkt auf Start', 'Aufgeräumtes Menü, ohne Doppeltes, schnelleres Neuzeichnen'],
+  en: ['Money is now tiles: open one and see only it; debts live there', 'Pockets: one per row, full names, no rings', '“To a pocket” and “Buy” in the + button, “Paid” right on Home', 'Cleaner menu, no duplicates, faster redraw'],
+} }); } catch {}
+</script>
+<script>
+// ---------- 2.73: рисува се само екранът, който гледаш ----------
+// Тежките части на скрит екран се отлагат: рисуват се щом го отвориш (или малко по-късно, на части).
+{
+  const lazy = new Map();   // раздел → чакащи рисувания
+  let timer = 0;
+  const hidden = id => {
+    const b = document.body, sec = document.getElementById(id);
+    if (!IN_APP || !sec || b.classList.contains('um-wide') || b.classList.contains('um2')) return false;
+    const t = b.dataset.tab;
+    if (t === 'view') return !sec.classList.contains('view-on');
+    return !!t && !!TAB_OF[id] && TAB_OF[id] !== t;
+  };
+  const run = (id, name) => {
+    const q = lazy.get(id), job = q?.get(name); if (!job) return;
+    q.delete(name); if (!q.size) lazy.delete(id);
+    try { job(); } catch (e) { console.error(e); }
+  };
+  const idle = () => {
+    timer = 0;
+    const [id, q] = lazy.entries().next().value || []; if (!id) return;
+    run(id, q.keys().next().value);
+    if (lazy.size) timer = setTimeout(idle, 120);
+  };
+  const defer = (id, name, fn) => function () {
+    const args = arguments;
+    if (!hidden(id)) { lazy.get(id)?.delete(name); return fn.apply(this, args); }
+    if (!lazy.has(id)) lazy.set(id, new Map());
+    lazy.get(id).set(name, () => fn.apply(this, args));
+    clearTimeout(timer); timer = setTimeout(idle, 700);
+  };
+  renderTransactions = defer('sec-transactions', 'tx', renderTransactions);
+  renderStats = defer('sec-stats', 'st', renderStats);
+  if (typeof renderInvStats === 'function') renderInvStats = defer('sec-invstats', 'inv', renderInvStats);
+  renderWishlist = defer('sec-wishlist', 'wish', renderWishlist);
+  // при смяна на екрана — веднага, преди да се покаже
+  new MutationObserver(() => { for (const [id, q] of [...lazy]) if (!hidden(id)) for (const name of [...q.keys()]) run(id, name); })
+    .observe(document.body, { attributes: true, attributeFilter: ['data-tab', 'class'] });
+}
+</script>
+<style>
+/* 2.73: Umbrel Дневник — календарът се вижда целият, без хоризонтален скрол */
+html body.um2.um2-journal #transactionsList{overflow-x:hidden}
+html body.um2.um2-journal .n57-yr{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+html body.um2.um2-journal .n57-yr>button{min-height:0!important;height:auto!important;padding:6px 10px!important}
+</style>
+<script>
+/* 2.73: ако календарът е по-висок от мястото, се смалява, докато влезе цял */
+if (window.FINANCE_UMBREL) {
+  const fitCal = () => requestAnimationFrame(() => {
+    const L = document.getElementById('transactionsList'), c = L?.querySelector(':scope>.tx-cal'); if (!c) return;
+    c.style.zoom = '';
+    if (!document.body.classList.contains('um2-journal') || !L.clientHeight) return;
+    const h = c.offsetHeight + 8;
+    if (h > L.clientHeight) c.style.zoom = Math.max(.6, L.clientHeight / h).toFixed(3);
+  });
+  const L = document.getElementById('transactionsList');
+  if (L) { new MutationObserver(fitCal).observe(L, { childList: true }); new ResizeObserver(fitCal).observe(L); }
+}
 </script>
 </body>
 </html>

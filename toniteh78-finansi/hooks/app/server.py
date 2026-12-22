@@ -41,7 +41,7 @@ def backup():
         b.write(a.read())
 
 
-VERSION = b'2.72'  # същата като в umbrel-app.yml
+VERSION = b'2.73'  # същата като в umbrel-app.yml
 
 
 class H(BaseHTTPRequestHandler):
