@@ -76,6 +76,11 @@ class H(BaseHTTPRequestHandler):
             with open(os.path.join(WWW, 'index.html'), 'rb') as f:
                 page = f.read()
             page = page.replace(b'<head>', b'<head><script>window.FINANCE_UMBREL = 1;</script>', 1)
+            # подредбата за голям екран е само за Umbrel: добавя се накрая, самото табло не се променя
+            i = page.rfind(b'</body>')
+            if i > 0 and os.path.exists(os.path.join(WWW, 'um.js')):
+                with open(os.path.join(WWW, 'um.js'), 'rb') as f:
+                    page = page[:i] + b'<script>' + f.read() + b'</script>' + page[i:]
             return self.send(200, page, 'text/html; charset=utf-8')
         if u.path == '/api/claim':
             return self.send(200, {'claimed': os.path.exists(path('token.json'))})
