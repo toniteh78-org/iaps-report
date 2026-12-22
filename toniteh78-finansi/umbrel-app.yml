@@ -2,7 +2,7 @@ manifestVersion: 1
 id: toniteh78-finansi
 category: finance
 name: Финанси
-version: "2.71"
+version: "2.72"
 tagline: Моите финанси в браузъра
 description: >-
   Личното финансово табло на твоя Umbrel. Свързваш телефона с QR код и двете страни
@@ -17,6 +17,6 @@ gallery: []
 path: ""
 defaultUsername: ""
 defaultPassword: ""
-releaseNotes: "2.71: нова подредба за голям екран — странична лента с всичко, начален екран без скрол със значки (малки, средни, големи) и отделни страници."
+releaseNotes: "2.72: поправено обновяването — новата подредба вече наистина стига до Umbrel."
 submitter: toniteh78
 submission: https://github.com/toniteh78-org/iaps-report

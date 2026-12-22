@@ -41,6 +41,9 @@ def backup():
         b.write(a.read())
 
 
+VERSION = b'2.72'  # същата като в umbrel-app.yml
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -75,6 +78,8 @@ class H(BaseHTTPRequestHandler):
         if u.path in ('/', '/index.html'):
             with open(os.path.join(WWW, 'index.html'), 'rb') as f:
                 page = f.read()
+            # надписът „Табло …“ показва версията на Umbrel приложението
+            page = re.sub(rb'(<meta name="finance-version" content=")[^"]*', rb'\g<1>' + VERSION, page, count=1)
             page = page.replace(b'<head>', b'<head><script>window.FINANCE_UMBREL = 1;</script>', 1)
             # подредбата за голям екран е само за Umbrel: добавя се накрая, самото табло не се променя
             i = page.rfind(b'</body>')

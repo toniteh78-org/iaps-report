@@ -15,6 +15,7 @@ services:
     user: "0:0"
     command: ["python", "/app/server.py"]
     volumes:
-      - ${APP_DATA_DIR}/server.py:/app/server.py:ro
-      - ${APP_DATA_DIR}/www:/app/www:ro
+      # Umbrel при обновяване презаписва само няколко неща (между тях hooks/), затова кодът е там
+      - ${APP_DATA_DIR}/hooks/app/server.py:/app/server.py:ro
+      - ${APP_DATA_DIR}/hooks/app/www:/app/www:ro
       - ${APP_DATA_DIR}/data:/data
