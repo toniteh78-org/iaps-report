@@ -1619,6 +1619,18 @@ details.hist-cfg .chip.on{background:linear-gradient(180deg,#A594FF,#6D4DF2 60%,
 .n66-pkt{display:flex;align-items:center;gap:15px}
 .n66-pkt>div:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
 .n66-pkt small{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--muted)}.n66-pkt b{font-size:23px;letter-spacing:-.02em}.n66-pkt em{font-style:normal;font-size:13px;font-weight:700;color:color-mix(in srgb,var(--accent) 60%,var(--text))}.n66-pkt .n65-pill{align-self:flex-start;margin-top:6px}
+.n66-pkt{flex-wrap:wrap}.n66-pkt>div:last-child{flex:1 1 140px}.n66-pkt .n65-pill{max-width:100%;white-space:normal}
+.n69-ch{margin-top:12px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}.n69-plot{position:relative;height:130px;margin:0 6px}.n69-plot svg.pf-line{width:100%;height:100%;overflow:visible;margin:0}
+.n69-plot i,.n69-tip{position:absolute;pointer-events:none}.n69-end,.n69-dot{width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 25%,transparent)}.n69-dot{background:var(--surface);border:3px solid var(--c);width:14px;height:14px;margin:-7px 0 0 -7px}
+.n69-pin{width:1px;bottom:0;background:color-mix(in srgb,var(--text) 35%,transparent)}.n69-tip{top:-34px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;padding:3px 10px;border-radius:11px;background:var(--surface);border:1px solid color-mix(in srgb,var(--text) 18%,transparent);white-space:nowrap}
+.n69-plot [hidden],.n69-tip[hidden]{display:none}.pf-hero .n69-tip small{font-size:11px;color:var(--muted)}.pf-hero .n69-tip b{font-size:13px;line-height:1.3}
+.n69-dates{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin:6px 6px 0}
+.n69-tiles{display:flex;gap:10px;margin:8px 0}.n69-tile{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:14px;border-radius:22px;color:var(--text);font-family:inherit;text-align:left;cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;background:linear-gradient(180deg,color-mix(in srgb,var(--text) 8%,transparent),color-mix(in srgb,var(--text) 3%,transparent));border:1px solid color-mix(in srgb,var(--text) 9%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.n69-tile.on{border-color:color-mix(in srgb,var(--accent) 70%,transparent)}.n69-tile>b{font-size:14px;margin-top:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.n69-tile>strong{font-size:20px;letter-spacing:-.02em;white-space:nowrap}.n69-tile>small{display:flex;justify-content:space-between;gap:6px;width:100%;font-size:11.5px;color:var(--muted)}.n69-tile small i{font-style:normal}
+.n69-list{display:flex;flex-direction:column;gap:8px}.n69-list:not(:empty){margin-bottom:10px}.n69-h{font-weight:800;font-size:14px;margin:8px 2px 0}.n69-row{width:100%}
+.n69-ico{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:14px;color:#fff;font-weight:800;font-size:19px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 65%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 75%,#000));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.22),0 6px 14px -6px var(--c)}.n69-big{width:48px;height:48px;border-radius:16px}
+.n69-btn{width:100%;min-height:44px;border-radius:16px;font-family:inherit;font-weight:800;color:var(--text);cursor:pointer;background:color-mix(in srgb,var(--text) 8%,transparent);border:1px solid color-mix(in srgb,var(--text) 12%,transparent)}.n69-note{font-size:12px;color:var(--muted);line-height:1.5}
+.n69-leg{align-self:stretch;display:flex;flex-direction:column;gap:9px;font-size:13px}.n69-leg span{display:flex;align-items:center;gap:8px}.n69-leg em{font-style:normal;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.n69-leg u{text-decoration:none;color:var(--muted);white-space:nowrap}.n69-leg b{width:38px;text-align:right}
 .n66-pkbar{display:flex;gap:3px;height:12px;border-radius:7px;overflow:hidden;margin:15px 0 10px;background:color-mix(in srgb,var(--text) 8%,transparent)}
 .n66-pkbar i{position:relative;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 45%,transparent),color-mix(in srgb,var(--c) 25%,transparent))}
 .n66-pkbar i b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0)),var(--c);box-shadow:0 0 10px var(--c)}
@@ -2107,6 +2119,7 @@ function trTree(root) {
 function trText(n) {
   const v = n.nodeValue;
   if (!v || !/[А-Яа-яЁё]/.test(v)) return;
+  if (n.parentElement && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName)) return;   // кодът на страницата не се превежда
   if (n.parentElement && (n.parentElement.isContentEditable || n.parentElement.closest('[data-notr]'))) return;
   const t = tr(v);
   if (t !== v) n.nodeValue = t;
@@ -2993,6 +3006,39 @@ function renderAssets(s, details, totalNW, mExp) {
   el.innerHTML = (allCost > 0 ? `<div class="pnl-total"><span>Общо ${allPnl >= 0 ? 'на плюс' : 'на минус'}</span>${pnlTag(allPnl, allCost)}</div>` : '') + html;
 }
 
+// ---------- графика: гладка линия, сияние, днешна точка, плъзгане ----------
+let N69PTS = [];
+function n69Line(pts) {
+  N69PTS = pts;
+  const W = 354, H = 120, vs = pts.map(p => p.v), lo = Math.min(...vs), rg = Math.max(...vs) - lo || 1, n = pts.length;
+  const P = pts.map((p, i) => [i / (n - 1) * W, 10 + (1 - (p.v - lo) / rg) * (H - 22)]);
+  const d = P.slice(1).map((p, i) => (p[1] - P[i][1]) / (p[0] - P[i][0]));
+  const m = P.map((p, i) => i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]));   // без измислени върхове
+  let path = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) { const h = (P[i + 1][0] - P[i][0]) / 3;
+    path += ` C${(P[i][0] + h).toFixed(1)},${(P[i][1] + m[i] * h).toFixed(1)} ${(P[i + 1][0] - h).toFixed(1)},${(P[i + 1][1] - m[i + 1] * h).toFixed(1)} ${P[i + 1][0].toFixed(1)},${P[i + 1][1].toFixed(1)}`; }
+  const c = vs[n - 1] >= vs[0] ? '#34D399' : '#FB7185', day = x => fmtDate(x);
+  N69PTS.forEach((p, i) => p.y = P[i][1] / H * 100);
+  return `<div class="n69-ch" style="--c:${c}" onpointerdown="n69Scrub(event)" onpointermove="n69Scrub(event)" onpointerleave="n69Off(this)" onpointerup="if(event.pointerType!=='mouse')n69Off(this)" onpointercancel="n69Off(this)">
+    <div class="n69-plot"><svg class="pf-line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(C3('Стойност във времето', 'Wert im Zeitverlauf', 'Value over time'))}">
+      <defs><linearGradient id="n69g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".42"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+      <path d="${path} L${W},${H} L0,${H} Z" fill="url(#n69g)"/>
+      <line x1="0" x2="${W}" y1="${P[0][1]}" y2="${P[0][1]}" stroke="currentColor" opacity=".25" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/>
+      <path d="${path}" fill="none" stroke="${c}" stroke-width="2.8" stroke-linecap="round" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 6px ${c})"/></svg>
+      <i class="n69-end" style="left:100%;top:${N69PTS[n - 1].y}%"></i><i class="n69-pin" hidden></i><i class="n69-dot" hidden></i><span class="n69-tip" hidden></span></div>
+    <div class="n69-dates"><span>${day(pts[0].d)}</span><span>${C3('Днес', 'Heute', 'Today')}</span></div></div>`;
+}
+window.n69Scrub = e => {
+  const box = e.currentTarget.querySelector('.n69-plot'), r = box.getBoundingClientRect(), n = N69PTS.length; if (n < 2) return;
+  const i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left) / r.width * (n - 1)))), p = N69PTS[i], x = i / (n - 1) * 100;
+  const dot = box.querySelector('.n69-dot'), pin = box.querySelector('.n69-pin'), tip = box.querySelector('.n69-tip');
+  [dot, pin, tip].forEach(el => el.hidden = false);
+  dot.style.left = pin.style.left = x + '%'; dot.style.top = pin.style.top = p.y + '%';
+  tip.innerHTML = `<small>${fmtDate(p.d)}</small><b>${PRIV_MASK ? '•••• €' : fmtEur2(p.v)}</b>`;
+  tip.style.left = Math.max(17, Math.min(83, x)) + '%';
+};
+window.n69Off = el => el.querySelectorAll('.n69-dot,.n69-pin,.n69-tip').forEach(x => x.hidden = true);
+
 let allocSel = null, allocNames = [];
 function pickAlloc(i) { const n = allocNames[i]; allocSel = n === allocSel ? null : n; render(); }
 let PF_PER = 'month';
@@ -3016,11 +3062,11 @@ function renderAllocationChart(s, details, totalAssetValue) {
   const cost = Object.values(details).filter(x => x.qty > 0).reduce((a2, x) => a2 + x.totalCost, 0), pnl = totalAssetValue - cost;
   const shown = PF_PER === 'all' || chg == null ? pnl : chg, shownP = PF_PER === 'all' || chg == null ? (cost ? pnl / cost * 100 : 0) : chgP;
   const pts = hist.concat([{ invest: totalAssetValue }]), mxv = Math.max(...pts.map(x => x.invest)), mnv = Math.min(...pts.map(x => x.invest)), rg = mxv - mnv || 1;
-  const poly = pts.length > 2 ? pts.map((x, i) => `${(i / (pts.length - 1) * 354).toFixed(1)},${(84 - (x.invest - mnv) / rg * 74).toFixed(1)}`).join(' ') : '';
+  const line = pts.length > 2 ? n69Line(pts.map((x, i) => ({ d: x.date || todayStr(), v: x.invest }))) : '';
   const up = shown >= 0, pc = up ? 'var(--green)' : 'var(--red)';
   const hero = `<div class="pf-hero"><b>${fmtEur2(totalAssetValue)}</b><span class="pf-chg" style="color:${pc};background:color-mix(in srgb,${pc} 14%,transparent)">${up ? '▲ +' : '▼ −'}${fmtEur2(Math.abs(shown))} · ${shownP >= 0 ? '+' : ''}${shownP.toFixed(1).replace('.', ',')}%</span>
     <div class="seg pf-seg">${[['week', '1С'], ['month', '1М'], ['year', '1Г'], ['all', C3('Всичко', 'Alles', 'All')]].map(([k, l]) => `<button type="button" class="${PF_PER === k ? 'on' : ''}" onclick="PF_PER='${k}';render()">${l}</button>`).join('')}</div>
-    ${poly ? `<svg class="pf-line" viewBox="0 0 354 90" preserveAspectRatio="none" role="img" aria-label="${esc(C3('Стойност във времето', 'Wert im Zeitverlauf', 'Value over time'))}"><polygon points="${poly} 354,90 0,90" fill="${up ? 'rgba(52,211,153,.16)' : 'rgba(251,113,133,.16)'}"></polygon><polyline points="${poly}" fill="none" stroke="${up ? '#34D399' : '#FB7185'}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"></polyline></svg>` : ''}</div>`;
+    ${line}</div>`;
   box.innerHTML = hero + `<div class="pf-tot">${d
       ? `<span>${esc(d.name)}:</span>${fmtEur2(d.value)} <span style="margin:0 0 0 6px">${(d.value / totalAssetValue * 100).toFixed(1)}%</span>`
       : `<span style="font-size:12px">${esc(C3('Тапни цвят в лентата за актив', 'Tippe eine Farbe für ein Asset', 'Tap a colour for an asset'))}</span>`}</div>
@@ -10338,6 +10384,11 @@ function brokerErr(code) {
   }[c] || BK3('грешка');
   return d ? `${m} (${d})` : m;
 }
+async function brokerHoldings() {
+  const r = await brokerApi('/api/brokers/holdings', { t212: t212Opts() });
+  try { t212Apply(r.results); } catch (e) { console.error(e); }
+  return r;
+}
 async function brokerApi(path, body) {
   if (!BROKERS_LOCAL) throw new Error(BK3('Брокерите работят само в приложението на iPhone'));
   const action = { '/api/brokers': 'list', '/api/brokers/save': 'save', '/api/brokers/remove': 'remove', '/api/brokers/holdings': 'holdings' }[path];
@@ -10355,19 +10406,19 @@ const BROKER_INFO = {
       bg: ['Влез от сайта (бутона отдолу), не от приложението на Trading 212 — там тайният ключ не се показва. На iPhone: aA → „Поискай настолен уебсайт“, ако не виждаш вход.',
            'Settings → API (Beta). Първия път приеми предупреждението за риска.',
            'Generate API key → име „Финанси“.',
-           'Права: отметни САМО „Portfolio“. Нищо с Orders, Execute или Write. IP ограничение не включвай.',
+           'Права: отметни всичко ОСВЕН „Orders - Execute“ и „Pies - Write“ (Account data, Portfolio, History, трите History - …, Metadata, Pies - Read). IP ограничение не включвай.',
            'Копирай API Key и API Secret — тайният ключ се показва само веднъж. Ако го изгубиш, изтрий ключа и направи нов.',
            'Постави ги отдолу → „Провери и запази“.'],
       de: ['Melde dich über die Website an (Knopf unten), nicht in der Trading-212-App – dort wird der geheime Schlüssel nicht angezeigt. Auf dem iPhone: aA → „Desktop-Website anfordern“, falls kein Login erscheint.',
            'Settings → API (Beta). Beim ersten Mal den Risikohinweis akzeptieren.',
            'Generate API key → Name „Finanzen“.',
-           'Rechte: NUR „Portfolio“ anhaken. Nichts mit Orders, Execute oder Write. Keine IP-Beschränkung.',
+           'Rechte: alles anhaken AUSSER „Orders - Execute“ und „Pies - Write“ (Account data, Portfolio, History, die drei History - …, Metadata, Pies - Read). Keine IP-Beschränkung.',
            'API Key und API Secret kopieren – der geheime Schlüssel wird nur einmal angezeigt. Verloren? Schlüssel löschen und neu erstellen.',
            'Unten einfügen → „Prüfen und speichern“.'],
       en: ['Sign in on the website (button below), not in the Trading 212 app – the secret is not shown there. On iPhone: aA → “Request Desktop Website” if you see no login.',
            'Settings → API (Beta). Accept the risk warning the first time.',
            'Generate API key → name it “Finance”.',
-           'Permissions: tick ONLY “Portfolio”. Nothing with Orders, Execute or Write. No IP restriction.',
+           'Permissions: tick everything EXCEPT “Orders - Execute” and “Pies - Write” (Account data, Portfolio, History, the three History - …, Metadata, Pies - Read). No IP restriction.',
            'Copy the API Key and API Secret – the secret is shown only once. Lost it? Delete the key and make a new one.',
            'Paste them below → “Check and save”.']
     }
@@ -10478,7 +10529,7 @@ window.saveBroker = async b => {
 };
 window.removeBroker = async b => {
   if (!confirm(BK3(`Да махна ли ключа за ${BROKER_INFO[b].name}? Изтрий го и при самия брокер.`, `Schlüssel für ${BROKER_INFO[b].name} entfernen? Lösche ihn auch beim Broker.`, `Remove the key for ${BROKER_INFO[b].name}? Delete it at the broker too.`))) return;
-  try { await brokerApi('/api/brokers/remove', { broker: b }); openBrokers(); } catch (e) { toast(e.message, 'error'); }
+  try { await brokerApi('/api/brokers/remove', { broker: b }); if (b === 't212') t212Forget(); openBrokers(); } catch (e) { toast(e.message, 'error'); }
 };
 // „QDV5d_EQ“ → QDV5 + .DE ; „AAPL_US_EQ“ → AAPL
 const T212_SUFFIX = { d: '.DE', l: '.L', p: '.PA', a: '.AS', m: '.MI', e: '.MC', s: '.SW', b: '.BR' };
@@ -10524,7 +10575,7 @@ window.syncBrokers = async (cached) => {
     let results = cached;
     if (!results) {
       toast(BK3('Питам брокерите…'), 'success');
-      const r = await brokerApi('/api/brokers/holdings');
+      const r = await brokerHoldings();
       results = r.results;
       if (BROKERS_LOCAL) { try { localStorage.setItem(BROKER_LAST_KEY, JSON.stringify({ at: Date.now(), results })); localStorage.setItem(BROKER_SEEN_KEY, ''); } catch {} }
     }
@@ -10600,7 +10651,7 @@ async function brokerDailyCheck() {
     const list = await brokerApi('/api/brokers');
     if (!Object.values(list.brokers || {}).some(Boolean)) return;
     localStorage.setItem(BROKER_AT_KEY, todayStr());   // и при отказан Face ID — не питаме пак днес
-    const r = await brokerApi('/api/brokers/holdings');
+    const r = await brokerHoldings();
     localStorage.setItem(BROKER_LAST_KEY, JSON.stringify({ at: Date.now(), results: r.results }));
     renderBrokerBanner();
   } catch (e) {} finally { BROKER_CHECKING = false; }
@@ -16930,6 +16981,161 @@ if (window.FINANCE_UMBREL) {
   addEventListener('resize', paint);
   paint(); setTimeout(paint, 600);
 }
+
+// ========== 2.69: часовникът чака телефона · графика · плочки Крипто и Trading 212 ==========
+window.appWatchTake = o => {
+  try {
+    const w = o && o.wid;
+    if (w && loadState().transactions.some(t => t.wid === w)) return 'ok';
+    if (!loadState().wallets.length) return 'wait';
+    const before = new Set(loadState().transactions.map(t => t.id));
+    window.appWatchAdd({ ...o });
+    const s = loadState(), fresh = s.transactions.filter(t => !before.has(t.id));
+    if (!fresh.length) return o.text && !/\d/.test(o.text) ? 'bad' : 'wait';
+    if (w) { fresh.forEach(t => t.wid = w); saveState(s); }
+    return 'ok';
+  } catch (e) { console.error(e); return 'wait'; }
+};
+
+// ---------- Trading 212: пазени данни ----------
+if (!SYNC_COLLS.includes('t212')) SYNC_COLLS.push('t212');
+if (!USER_KEYS.includes('pfNames')) USER_KEYS.push('pfNames');
+const T212_CUR = 'finance_t212_cur';
+function t212Opts() {
+  let c = {}; try { c = JSON.parse(localStorage.getItem(T212_CUR) || '{}'); } catch {}
+  return { ...c, known: (loadState().t212 || []).filter(x => x.k === 'o' || x.k === 'd' || x.k === 'i').map(x => x.id.slice(5)) };
+}
+function t212Apply(results) {
+  const r = (results || []).find(x => x.broker === 't212'); if (!r || r.error) return;
+  const s = loadState(), x = r.extra || {}, m = new Map((s.t212 || []).map(o => [o.id, o]));
+  const drop = k => [...m.values()].filter(o => o.k === k).forEach(o => m.delete(o.id));
+  const put = (k, key, o) => m.set(`t212-${key}`, { ...o, id: `t212-${key}`, k });
+  drop('pos'); (r.holdings || []).forEach(h => put('pos', 'pos-' + h.ticker, { t: h.ticker, isin: h.isin || '', name: h.name || '', q: h.qty, value: h.valueAccount || 0 }));
+  if (x.sum) put('sum', 'sum', x.sum);
+  if (x.pies) { drop('pie'); x.pies.forEach(p => put('pie', 'pie-' + p.id, p)); }
+  (x.orders || []).forEach(o => put('o', o.id, o));
+  (x.divs || []).forEach(o => put('d', o.id, o));
+  (x.tx || []).filter(o => /INTEREST/.test(o.type)).forEach(o => put('i', o.id, o));
+  drop('miss'); if (x.missing?.length) put('miss', 'miss', { list: x.missing });
+  s.t212 = [...m.values()];
+  saveState(s); render();
+  if (r.extra) try { localStorage.setItem(T212_CUR, JSON.stringify({ orders: x.ordersNext || '', divs: x.divsNext || '', tx: x.txNext || '' })); } catch {}
+}
+function t212Forget() { const s = loadState(); s.t212 = []; saveState(s); try { localStorage.removeItem(T212_CUR); } catch {} render(); }
+window.t212Refresh = async () => {
+  try {
+    toast(C3('Питам Trading 212… пайовете идват бавно', 'Frage Trading 212 … Pies dauern etwas', 'Asking Trading 212… pies take a moment'), 'success');
+    const r = await brokerHoldings(), x = r.results.find(y => y.broker === 't212');
+    if (!x) return openBrokers();
+    if (x.error) return toast(brokerErr(x.error), 'error');
+    toast(C3('Обновено', 'Aktualisiert', 'Updated'), 'success');
+  } catch (e) { toast(e.message, 'error'); }
+};
+// позициите, които ги няма в портфолиото → всички наведнъж (без пари от сметки)
+window.t212AddAll = () => {
+  const d = brokerLast(); if (!d) return t212Refresh();
+  const s = loadState(), L = brokerRows(d.results.filter(x => x.broker === 't212'), s).rows.filter(x => !x.asset);
+  if (!L.length) return toast(C3('Всичко вече е в портфолиото', 'Alles ist schon im Portfolio', 'Everything is already in the portfolio'), 'success');
+  if (!confirm(C3('Да добавя в портфолиото', 'Ins Portfolio übernehmen', 'Add to the portfolio') + `: ${L.map(x => x.name || x.base).join(', ')}?`)) return;
+  L.forEach(x => { const a = { id: uid(), name: x.name || x.base, symbol: x.yahoo, type: brokerGuessType(x), currentPrice: 0, ...(x.isin ? { isin: x.isin } : {}) };
+    s.assets.push(a); brokerTrade(s, a, x.qty, x.avg, x.from); });
+  saveState(s); render(); refreshPrices(true);
+};
+
+// ---------- Портфолио: две плочки ----------
+let PF_OPEN = (() => { try { return localStorage.getItem('finance_pf_open') || ''; } catch { return ''; } })();
+window.n69Open = k => { PF_OPEN = PF_OPEN === k ? '' : k; try { localStorage.setItem('finance_pf_open', PF_OPEN); } catch {} render(); };
+const n69Name = (s, k) => s.pfNames?.[k] || (k === 'crypto' ? C3('Крипто', 'Krypto', 'Crypto') : 'Trading 212');
+let N69T = null, N69HELD = false;
+window.n69Down = k => { N69HELD = false; clearTimeout(N69T); N69T = setTimeout(() => { N69HELD = true; n69Rename(k); }, 600); };
+window.n69Up = () => clearTimeout(N69T);
+window.n69Tap = k => { if (N69HELD) { N69HELD = false; return; } n69Open(k); };
+window.n69Rename = k => {
+  const s = loadState(), v = prompt(C3('Име на плочката', 'Name der Kachel', 'Tile name'), n69Name(s, k));
+  if (v === null) return;
+  s.pfNames = { ...(s.pfNames || {}) };
+  if (v.trim()) s.pfNames[k] = v.trim().slice(0, 24); else delete s.pfNames[k];
+  saveState(s); render();
+};
+const N69PAL = ['#F59E0B', '#8B5CF6', '#14B8A6', '#EC4899', '#0EA5E9', '#22C55E', '#EF4444', '#64748B'];
+const n69M = v => PRIV_MASK ? '•••• €' : fmtEur2(v);
+const n69Cur = (v, c) => PRIV_MASK ? '••••' : (!c || c === 'EUR') ? fmtEur2(v) : fmtCur(v, c);
+const n69Ring = parts => { let off = 25; return `<svg width="44" height="44" viewBox="0 0 42 42">${parts.map((p, i) => { const r = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${N69PAL[i % 8]}" stroke-width="8" stroke-dasharray="${p.toFixed(2)} ${(100 - p).toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"/>`; off -= p; return r; }).join('')}</svg>`; };
+const n69Candles = `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v4M6 17v4M12 6v3M12 16v3M18 2v3M18 13v4"/><rect x="4" y="7" width="4" height="10" rx="1" fill="#fff"/><rect x="10" y="9" width="4" height="7" rx="1"/><rect x="16" y="5" width="4" height="8" rx="1" fill="#fff"/></svg>`;
+const n69Row = (ico, name, sub, val, pill, click) => `<button type="button" class="n65-at n69-row" ${click ? `onclick="${click}"` : ''}>${ico}<span class="n65-atn"><b>${esc(name)}</b><small>${esc(sub)}</small></span><span class="n65-atv"><b>${val}</b>${pill || ''}</span></button>`;
+const n69Ico = (t, c) => `<span class="n69-ico" style="--c:${c}">${t}</span>`;
+window.t212List = kind => {
+  const L = (loadState().t212 || []).filter(x => x.k === kind).sort((a, b) => b.date.localeCompare(a.date));
+  const title = kind === 'o' ? C3('Сделки', 'Trades', 'Trades') : kind === 'd' ? C3('Дивиденти', 'Dividenden', 'Dividends') : C3('Лихви', 'Zinsen', 'Interest');
+  openSheet(`<div class="csh-h" style="margin-top:0">${title}</div><div class="n69-list">${L.map(t212Line).join('')}</div>`);
+};
+function t212Line(x) {
+  if (x.k === 'o') { const buy = x.side !== 'SELL';
+    return n69Row(nsq(buy ? 'down' : 'up', buy ? '#22C55E' : '#EF4444', 40, 13), `${buy ? C3('Купил', 'Gekauft', 'Bought') : C3('Продал', 'Verkauft', 'Sold')} ${x.name || t212Symbol(x.t).base}`,
+      `${fmtDate(x.date)} · ${PRIV_MASK ? '••••' : fmtNum(x.q)}`, (buy ? '−' : '+') + n69Cur(x.net || x.q * x.price, x.net ? x.netCur : x.cur)); }
+  return x.k === 'd' ? n69Row(n69Ico('€', '#22C55E'), x.name || t212Symbol(x.t).base, fmtDate(x.date), n69Cur(x.amt, x.cur))
+    : n69Row(n69Ico('%', '#F59E0B'), x.type === 'LENDING_INTEREST' ? C3('Лихва от заем на акции', 'Wertpapierleihe-Zinsen', 'Share lending interest') : C3('Лихва върху свободни пари', 'Zinsen auf Guthaben', 'Interest on cash'), fmtDate(x.date), n69Cur(x.amt, x.cur));
+}
+function n69Portfolio() {
+  const el = document.getElementById('n59pf'); if (!el) return;
+  el.querySelector('#n69')?.remove();
+  const s = loadState(); let det; try { det = calcPortfolio(s).details; } catch { return; }
+  const T = s.t212 || [], pos = T.filter(x => x.k === 'pos'), pies = T.filter(x => x.k === 'pie'), sum = T.find(x => x.k === 'sum'), miss = T.find(x => x.k === 'miss');
+  const items = s.assets.map(a => { const d = det[a.id] || {}, q = d.qty || 0; return { a, q, v: q * (a.currentPrice || 0), cost: d.totalCost || 0 }; }).filter(x => x.q > 1e-12).sort((x, y) => y.v - x.v);
+  if (!items.length && !T.length) return;
+  const posOf = a => pos.find(p => p.isin && p.isin === a.isin) || pos.find(p => t212Symbol(p.t).base === symBase(a.symbol));
+  const group = x => x.a.type === 'crypto' ? 'crypto' : (pos.length ? posOf(x.a) || placesOf(s, x.a.id).some(([k]) => /trading ?212/i.test(k)) : ['stock', 'etf'].includes(x.a.type)) ? 't212' : '';
+  items.forEach(x => x.g = group(x));
+  const tot = items.reduce((t, x) => t + x.v, 0) || 1;
+  const pill = L => { const v = L.reduce((t, x) => t + x.v, 0), c = L.reduce((t, x) => t + x.cost, 0); return c > 0 && !PRIV_MASK ? n65Pill((v - c) / c * 100) : ''; };
+  const G = ['crypto', 't212'].map(k => ({ k, L: items.filter(x => x.g === k) })).filter(g => g.L.length || (g.k === 't212' && T.length));
+  const tile = g => { const v = g.L.reduce((t, x) => t + x.v, 0), open = PF_OPEN === g.k;
+    const ico = g.k === 't212' ? `<span class="n69-ico n69-big" style="--c:#8B5CF6">${n69Candles}</span>` : n65AssetIco(g.L[0].a, 48);
+    return `<button type="button" class="n69-tile${open ? ' on' : ''}" data-k="${g.k}" aria-expanded="${open}" onpointerdown="n69Down('${g.k}')" onpointerup="n69Up()" onpointerleave="n69Up()" onpointercancel="n69Up()" oncontextmenu="return false" onclick="n69Tap('${g.k}')">
+      ${ico}<b>${esc(n69Name(s, g.k))}</b><strong>${n69M(v)}</strong>${pill(g.L)}<small><span>${Math.round(v / tot * 100)} %${g.k === 't212' && sum ? ' · ' + C3('свободни', 'frei', 'free') + ' ' + n69M(sum.free) : ''}</span><i>${open ? '▴' : '▾'}</i></small></button>`; };
+  const assetRow = (x, q = x.q) => n69Row(n65AssetIco(x.a, 44), x.a.name || x.a.symbol, `${PRIV_MASK ? '••••' : q.toLocaleString(NUMLOC, { maximumFractionDigits: 8 })} ${x.a.symbol || ''}`, n69M(q * (x.a.currentPrice || 0)), x.cost > 0 && !PRIV_MASK ? n65Pill((x.v - x.cost) / x.cost * 100) : '', `openAssetDetails('${x.a.id}')`);
+  const head = t => `<div class="n69-h">${esc(t)}</div>`;
+  let body = '';
+  const g = G.find(y => y.k === PF_OPEN);
+  if (g && g.k === 'crypto') body = g.L.map(x => assetRow(x)).join('');
+  if (g && g.k === 't212') {
+    if (pies.length) body += head(C3('Пайове', 'Pies', 'Pies')) + pies.slice().sort((a, b) => b.value - a.value).map(p => { const all = p.inst.reduce((t, i) => t + i.share, 0) || 1;
+      return n69Row(n69Ring(p.inst.map(i => i.share / all * 100)), p.name, p.inst.map(i => t212Symbol(i.t).base).join(' · '), n69M(p.value), p.invested > 0 && !PRIV_MASK ? n65Pill((p.value - p.invested) / p.invested * 100) : ''); }).join('');
+    // отделни покупки: количеството без това, което е в пайовете
+    const own = g.L.map(x => { const p = posOf(x.a), inPie = p ? pies.reduce((t, y) => t + y.inst.filter(i => i.t === p.t).reduce((u, i) => u + i.q, 0), 0) : 0; return [x, +(x.q - inPie).toFixed(8)]; }).filter(([, q]) => q > 1e-6);
+    if (own.length) body += head(C3('Отделни покупки', 'Einzelkäufe', 'Single buys')) + own.map(([x, q]) => assetRow(x, q)).join('');
+    const d = T.filter(x => x.k === 'd'), it = T.filter(x => x.k === 'i'), add = L => L.reduce((t, x) => t + x.amt, 0);
+    if (sum || d.length || it.length) body += head(C3('Пари', 'Geld', 'Money'))
+      + (sum ? n69Row(n69Ico('€', '#0EA5E9'), C3('Свободни пари', 'Freies Geld', 'Free cash'), C3('не влизат в общото', 'nicht in der Summe', 'not in the total'), n69Cur(sum.free, sum.cur)) : '')
+      + (d.length ? n69Row(n69Ico('€', '#22C55E'), C3('Дивиденти', 'Dividenden', 'Dividends'), C3('получени', 'erhalten', 'received'), n69Cur(add(d), d[0].cur), '', `t212List('d')`) : '')
+      + (it.length ? n69Row(n69Ico('%', '#F59E0B'), C3('Лихви', 'Zinsen', 'Interest'), C3('получени', 'erhalten', 'received'), n69Cur(add(it), it[0].cur), '', `t212List('i')`) : '');
+    const o = T.filter(x => x.k === 'o').sort((a, b) => b.date.localeCompare(a.date));
+    if (o.length) body += head(C3('Сделки', 'Trades', 'Trades')) + o.slice(0, 5).map(t212Line).join('') + (o.length > 5 ? `<button type="button" class="n69-btn" onclick="t212List('o')">${C3('Всички', 'Alle', 'All')} (${o.length})</button>` : '');
+    if (miss) body += `<div class="n69-note">${C3('Ключът няма всички права — част от данните липсват. Направи нов ключ.', 'Dem Schlüssel fehlen Rechte – ein Teil der Daten fehlt. Erstelle einen neuen.', 'The key lacks permissions – some data is missing. Make a new one.')}</div>`;
+    if (BROKERS_LOCAL) body += `${pos.some(p => !items.some(x => posOf(x.a) === p)) ? `<button type="button" class="n69-btn" onclick="t212AddAll()">${C3('Добави позициите в портфолиото', 'Positionen ins Portfolio übernehmen', 'Add positions to the portfolio')}</button>` : ''}
+      <button type="button" class="n69-btn" onclick="${T.length ? 't212Refresh()' : 'openBrokers()'}">${T.length ? C3('Обнови от Trading 212', 'Von Trading 212 aktualisieren', 'Update from Trading 212') : C3('Свържи Trading 212', 'Trading 212 verbinden', 'Connect Trading 212')}</button>`;
+  }
+  const rest = items.filter(x => !x.g);
+  const w = document.createElement('div'); w.id = 'n69';
+  w.innerHTML = `<div class="n69-tiles">${G.map(tile).join('')}</div><div class="n69-list">${body}</div>${rest.length ? `<div class="n69-list">${rest.map(x => assetRow(x)).join('')}</div>` : ''}`;
+  el.prepend(w);
+  // старият общ списък отпада; „Разпределение“ показва всички активи
+  const al = el.querySelector('.n65-alist');
+  if (al) { let h = al.previousElementSibling; if (h && h.classList.contains('n57-h')) h.hidden = true; al.hidden = true; }
+  const card = el.querySelector(':scope > .n57-card'), ring = card?.querySelector('.n57-ring');
+  if (ring && items.length) {
+    let off = 25;
+    ring.querySelector('svg').innerHTML = items.map((x, i) => { const p = x.v / tot * 100, r = `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${N69PAL[i % 8]}" stroke-width="6" stroke-dasharray="${p.toFixed(2)} ${(100 - p).toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"/>`; off -= p; return r; }).join('');
+    const leg = ring.nextElementSibling; card.style.flexDirection = 'column'; leg.className = 'n69-leg'; leg.removeAttribute('style');
+    leg.innerHTML = items.map((x, i) => `<span><i class="n57-dot" style="background:${N69PAL[i % 8]}"></i><em>${esc(x.a.name || x.a.symbol)}</em><u>${n69M(x.v)}</u><b>${Math.round(x.v / tot * 100)}%</b></span>`).join('');
+  }
+}
+{
+  const _pf = n60Portfolio;
+  n60Portfolio = function () { const r = _pf.apply(this, arguments); try { n69Portfolio(); } catch (e) { console.error(e); } return r; };
+}
+// първото рисуване е минало преди този скрипт — плочките да са там веднага
+try { n69Portfolio(); } catch (e) { console.error(e); }
 </script>
 </body>
 </html>
